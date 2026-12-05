@@ -5,6 +5,7 @@ from typing import Callable, Optional
 from fastapi import HTTPException
 
 from open_webui.utils.chat_variables import render_chat_variables, render_user_variables
+from open_webui.utils.chat_input import strip_internal_model_policy
 from open_webui.utils.json_codec import JSONCodec
 from open_webui.utils.misc import (
     add_or_update_system_message,
@@ -163,6 +164,7 @@ def remove_open_webui_params(params: dict) -> dict:
     Returns:
         dict: The modified dictionary with OpenWebUI parameters removed.
     """
+    params = strip_internal_model_policy(params)
     open_webui_params = {
         'stream_response': bool,
         'stream_delta_chunk_size': int,
