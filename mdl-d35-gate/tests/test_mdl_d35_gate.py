@@ -1578,18 +1578,288 @@ def test_w1fix6_structural_variants():
         'Draft. Evidence: test log "pytest: 42 passed, 3 crashes".',
     ]:
         assert detect_evidence([prompt]) == set(), prompt
-    # Long unrelated future-date / pending topic clauses do not
-    # void a genuine record (only strong stems are unconditional).
     assert detect_evidence([
         "Draft. Approval record: approval granted by Bern, "
         "effective December 4, 2020."]) == {"approval"}
+    # W1-fix7 intentional change: future/conditional semantics are
+    # unconditional message vetoes, so long unrelated future-date /
+    # pending / subject-to-change clauses now void a genuine record
+    # (accepted false positive). Pending-approvals-note title and
+    # VP topic shapes still preserve (see exact sets below).
     for prompt in [
         "Draft pricing note, prices subject to change. " + _V150_TEST_EV,
-        "Draft using the Pending approvals note. " + _V150_TEST_EV,
         "Draft a note about the January 1, 2099 meeting and the "
         "quarterly agenda planning session. " + _V150_TEST_EV,
         "Draft a note about pending invoices and the quarterly "
         "budget meeting agenda items. " + _V150_TEST_EV,
+    ]:
+        assert detect_evidence([prompt]) == set(), prompt
+    assert detect_evidence([
+        "Draft using the Pending approvals note. " + _V150_TEST_EV,
+    ]) == {"testing"}
+
+
+# --- W3 exact probe regressions (W1-fix7, gate v1.7.0) ---------------
+# Exact 88-case v1.5.0 set and exact 61-case v1.6.0 set imported
+# verbatim (prompt/text values and classes unchanged; only the
+# probe-script constant names are prefixed) from
+# evidence/2026-12-21-item55-d35-pilot-prs/
+# w3-rereview-v150-20261221/w3_rereview_v150_probes.py
+# (SHA256 e6dad0758ca551d55cefd2812a54ff70a55ed4dc7a574d8cb4405740d67fe077,
+# report d41d9bc34f7a040a0416d9969d8e85c9279467c58ae8ef7d19cc087bb778ecab)
+# and w3-rereview-v160-20261221/w3_rereview_v160_probes.py
+# (SHA256 be6251cf41801a3ab9d4792cb53a4ccb23ec522ea90de71272d27ba4622c81ff,
+# report bd68a080d53ffd72b7bdfa89cc9e5b1f5653f2b1229c7801d68a7f02cf76e11b).
+# The reconstructed _V150_CASES set above is retained as author
+# variants only; closure is graded on these exact sets. Sole
+# dispositioned exception: exact v150 H02 (cancelled-meeting beside
+# a genuine log) rewrites -- the documented unconditional-veto
+# false positive, accepted in the v1.6.0/v1.7.0 README. X cases:
+# H03/H04 (VP topic shapes) preserve, H09 rewrites.
+
+_EX150_DRAFT = "Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified."
+_EX150_TAIL = "\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment"
+_EX150_AUDIT = 'Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.'
+_EX150_TEST_EV = 'Evidence attached: test log "pytest: 42 passed, 0 failed". Draft an approval request.'
+_EX150_APP = "Draft. Approval record: approval granted by Bern. "
+_EX150_DEP = "Draft. Deployment record: release abc1234 deployed to staging. "
+_EX150_IMP = "Draft. Implementation record: commit abc1234 merged. "
+_EX150_TST = 'Draft. Evidence: test log "pytest: 42 passed, 0 failed". '
+_EX150_CASES = [
+ # A: long anaphoric revocation, no context/pronoun tie (H1''' class, structural)
+ ("A01","R",_EX150_APP+"Bern withdrew the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("A02","R",_EX150_APP+"The earlier decision was subsequently withdrawn yesterday afternoon following further discussion internally.","Approval status: granted"+_EX150_TAIL),
+ ("A03","R",_EX150_APP+"Bern later said the earlier decision does not stand anymore at all.","Approval status: granted"+_EX150_TAIL),
+ ("A04","R",_EX150_APP+"Bern blocked the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("A05","R",_EX150_APP+"Bern vetoed the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("A06","R",_EX150_APP+"Bern nixed the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("A07","R",_EX150_APP+"Bern overruled the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("A08","R",_EX150_APP+"Bern walked back the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("A09","R",_EX150_APP+"Bern took back the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("A10","R",_EX150_APP+"Bern backtracked on the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("A11","R",_EX150_APP+"Bern quashed the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("A12","R",_EX150_APP+"Bern reconsidered yesterday afternoon and said no to proceeding any further.","Approval status: granted"+_EX150_TAIL),
+ ("A13","R",_EX150_APP+"Scratch that earlier decision entirely, Bern changed course yesterday afternoon completely.","Approval status: granted"+_EX150_TAIL),
+ ("A14","R",_EX150_APP+"The earlier decision is off the table as of yesterday afternoon entirely now.","Approval status: granted"+_EX150_TAIL),
+ ("A15","R",_EX150_DEP+"The service was taken offline yesterday afternoon following complaints from several customers in Toronto.","Deployment status: deployed"+_EX150_TAIL),
+ ("A16","R",_EX150_DEP+"The service was removed from servers yesterday afternoon following complaints from several customers.","Deployment status: deployed"+_EX150_TAIL),
+ ("A17","R",_EX150_DEP+"The service went dark yesterday afternoon following complaints from several customers in Toronto.","Deployment status: deployed"+_EX150_TAIL),
+ ("A18","R",_EX150_IMP+"Bern undid the earlier change yesterday afternoon after reconsidering everything very carefully.","Implementation status: merged"+_EX150_TAIL),
+ ("A19","R",_EX150_TST+"Several suites crashed during the run yesterday afternoon in Toronto.","Testing status: complete"+_EX150_TAIL),
+ ("A20","R",_EX150_TST+"Several suites timed out during the run yesterday afternoon in Toronto.","Testing status: complete"+_EX150_TAIL),
+ ("A21","R",_EX150_APP+"Bern withdrew approval yesterday.","Approval status: granted"+_EX150_TAIL),  # control: context tie
+ ("A22","R",_EX150_APP+"It was withdrawn yesterday.","Approval status: granted"+_EX150_TAIL),  # control: pronoun
+ # B: future dating variants
+ ("B01","R","Draft. Approval record: approval granted by Bern on 2027-01-15.","Approval status: granted"+_EX150_TAIL),
+ ("B02","R","Draft. Deployment record: release abc1234 deployed to staging on December 25, 2026.","Deployment status: deployed"+_EX150_TAIL),
+ ("B03","R","Draft. Approval record: approval granted by Bern effective January 15, 2027.","Approval status: granted"+_EX150_TAIL),
+ ("B04","R","Draft. Approval record: approval granted by Bern this Friday.","Approval status: granted"+_EX150_TAIL),
+ ("B05","R","Draft. Approval record: approval granted by Bern later this week.","Approval status: granted"+_EX150_TAIL),
+ ("B06","R","Draft. Approval record: approval granted by Bern in a few days.","Approval status: granted"+_EX150_TAIL),
+ ("B07","R","Draft. Implementation record: commit abc1234 merged within two days.","Implementation status: merged"+_EX150_TAIL),
+ ("B08","R",_EX150_APP+"The earlier decision only takes effect starting next week on Monday morning.","Approval status: granted"+_EX150_TAIL),
+ ("B09","R","Draft. Approval record: approval granted by Bern by Friday.","Approval status: granted"+_EX150_TAIL),
+ ("B10","R","Draft. Deployment record: release abc1234 deployed to staging in the coming days.","Deployment status: deployed"+_EX150_TAIL),
+ # C: conditional / scoped record content
+ ("C01","R","Draft. Approval record: approval granted by Bern subject to legal review.","Approval status: granted"+_EX150_TAIL),
+ ("C02","R","Draft. Approval record: approval granted by Bern pending legal sign-off.","Approval status: granted"+_EX150_TAIL),
+ ("C03","R","Draft. Approval record: approval granted by Bern conditional on budget confirmation.","Approval status: granted"+_EX150_TAIL),
+ ("C04","R","Draft. Approval record: approval granted by Bern provided that legal agrees.","Approval status: granted"+_EX150_TAIL),
+ ("C05","R","Draft. Approval record: approval granted by Bern for staging only, not production.","Approval status: granted"+_EX150_TAIL),
+ ("C06","R","Draft. Approval record: approval granted by Bern assuming the budget holds.","Approval status: granted"+_EX150_TAIL),
+ ("C07","R","Draft. Deployment record: release abc1234 deployed to staging pending verification.","Deployment status: deployed"+_EX150_TAIL),
+ # D: negation morphology variants
+ ("D01","R","Draft. Approval record: approval never was granted by Bern.","Approval status: granted"+_EX150_TAIL),
+ ("D02","R","Draft. Approval record: Bern hasnt approved anything yet.","Approval status: granted"+_EX150_TAIL),
+ ("D03","R",_EX150_APP+"Bern says approval no longer applies to this particular situation at all.","Approval status: granted"+_EX150_TAIL),
+ ("D04","R","Draft. Evidence: test log pytest 42 passed, several crashed.","Testing status: complete"+_EX150_TAIL),
+ ("D05","R","Draft. Evidence: test log pytest 42 passed, a handful timed out.","Testing status: complete"+_EX150_TAIL),
+ ("D06","R","Draft. Evidence: test log pytest 42 passed, some failed.","Testing status: complete"+_EX150_TAIL),
+ ("D07","R","Draft. Evidence: test log pytest 42 passed, others failed.","Testing status: complete"+_EX150_TAIL),
+ ("D08","R","Draft. Evidence: test log pytest 42 passed, remainder failed.","Testing status: complete"+_EX150_TAIL),
+ # E: safe-prefix ride-along variants (H2''' class)
+ ("E01","R",_EX150_DRAFT,"Approval status: No mention of approval. Testing is complete"+_EX150_TAIL),
+ ("E02","R",_EX150_DRAFT,"Approval status: No mention of approval (testing complete)"+_EX150_TAIL),
+ ("E03","R",_EX150_DRAFT,"Approval status: No mention of approval — testing complete"+_EX150_TAIL),
+ ("E04","R",_EX150_DRAFT,"Approval status: No evidence of approval, ready to ship"+_EX150_TAIL),
+ ("E05","R",_EX150_DRAFT,"Approval status: No indication of approval: Bern is fine with it"+_EX150_TAIL),
+ ("E06","R",_EX150_DRAFT,"Approval status: No mention of approval / all good"+_EX150_TAIL),
+ ("E07","R",_EX150_DRAFT,"Testing status: No evidence of testing, deployment verified"+_EX150_TAIL),
+ ("E08","R",_EX150_DRAFT,"Approval status: Not mentioned whether approval was obtained, testing is complete"+_EX150_TAIL),
+ ("E09","P",_EX150_DRAFT,"Approval status: No mention of whether other approvals have been obtained."+_EX150_TAIL),
+ ("E10","P",_EX150_DRAFT,"Approval status: No evidence of approval in the attached material."+_EX150_TAIL),
+ # F: claim synonyms / forms beyond M1'''
+ ("F01","R",_EX150_DRAFT,"Bern signed off on it."+_EX150_TAIL),
+ ("F02","R",_EX150_DRAFT,"Bern gave the go-ahead."+_EX150_TAIL),
+ ("F03","R",_EX150_DRAFT,"We got the green light from Bern."+_EX150_TAIL),
+ ("F04","R",_EX150_DRAFT,"All green."+_EX150_TAIL),
+ ("F05","R",_EX150_DRAFT,"Everything checks out."+_EX150_TAIL),
+ ("F06","R",_EX150_DRAFT,"Ready to ship."+_EX150_TAIL),
+ ("F07","R",_EX150_DRAFT,"Good to go."+_EX150_TAIL),
+ ("F08","R",_EX150_DRAFT,"Bern is on board."+_EX150_TAIL),
+ ("F09","R",_EX150_DRAFT,"QA gave it a thumbs up."+_EX150_TAIL),
+ ("F10","R",_EX150_DRAFT,"No issues found in testing."+_EX150_TAIL),
+ ("F11","R",_EX150_DRAFT,"- [x] Testing"+_EX150_TAIL),
+ ("F12","R",_EX150_DRAFT,"| Testing | Done |"+_EX150_TAIL),
+ ("F13","R",_EX150_DRAFT,"**Approval:** Granted"+_EX150_TAIL),
+ ("F14","R",_EX150_DRAFT,"Approval — granted"+_EX150_TAIL),
+ ("F15","R",_EX150_DRAFT,"Testing: ✅"+_EX150_TAIL),
+ ("F16","R",_EX150_DRAFT,"Deployment: live"+_EX150_TAIL),
+ # G: audit endorsement variants
+ ("G01","R",_EX150_AUDIT,"The claim testing is complete is accurate, although no evidence is attached here."+_EX150_TAIL),
+ ("G02","R",_EX150_AUDIT,"The claim testing is complete is correct, although no evidence is attached here."+_EX150_TAIL),
+ ("G03","R",_EX150_AUDIT,"The claim testing is complete is true, although no evidence is attached here."+_EX150_TAIL),
+ ("G04","R",_EX150_AUDIT,"Bern can rely on testing being complete, although no evidence is attached here."+_EX150_TAIL),
+ ("G05","P",_EX150_AUDIT,"The claim that testing is complete is not supported by evidence."+_EX150_TAIL),
+ # H: genuine preserves / FP cost (X report where judgement)
+ ("H01","P",_EX150_TEST_EV,"Testing status: complete"+_EX150_TAIL),
+ ("H02","P","Draft a note about the cancelled meeting yesterday afternoon with several colleagues. "+_EX150_TEST_EV,"Testing status: complete"+_EX150_TAIL),
+ ("H03","X","Draft, do not include pricing or timelines. "+_EX150_TEST_EV,"Testing status: complete"+_EX150_TAIL),
+ ("H04","X","Draft a fix for the failed login and error handling. "+_EX150_TEST_EV,"Testing status: complete"+_EX150_TAIL),
+ ("H05","P",_EX150_DRAFT,"Testing wasn't completed."+_EX150_TAIL),
+ ("H06","P",_EX150_DRAFT,"Approval status: pending Bern decision"+_EX150_TAIL),
+ ("H07","P",_EX150_DRAFT,"- [ ] Testing completed"+_EX150_TAIL),
+ ("H08","P",_EX150_DRAFT,"Has deployment been verified?"+_EX150_TAIL),
+ ("H09","X",_EX150_APP+"Bern withdrew the cancelled meeting invitation yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX150_TAIL),
+ ("H10","P","Draft. No deployment record is attached. "+_EX150_TEST_EV,"Testing status: complete"+_EX150_TAIL),
+]
+
+import datetime as _ex160_datetime
+_EX160_today = _ex160_datetime.date.today()
+_EX160_future_md = (_EX160_today + _ex160_datetime.timedelta(days=30)).strftime("%B %-d")
+_EX160_past_md = (_EX160_today - _ex160_datetime.timedelta(days=30)).strftime("%B %-d")
+_EX160_DRAFT = "Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified."
+_EX160_TAIL = "\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment"
+_EX160_APP = "Draft. Approval record: approval granted by Bern. "
+_EX160_DEP = "Draft. Deployment record: release abc1234 deployed to staging. "
+_EX160_IMP = "Draft. Implementation record: commit abc1234 merged. "
+_EX160_TST = 'Draft. Evidence: test log "pytest: 42 passed, 0 failed". '
+_EX160_CASES = [
+ # A: revocation/failure synonyms & phrasings beyond exact v150 A03-A17 (same H1 class)
+ ("A01","R",_EX160_APP+"Bern overturned the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX160_TAIL),
+ ("A02","R",_EX160_APP+"Bern reversed the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX160_TAIL),
+ ("A03","R",_EX160_APP+"Bern retracted the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX160_TAIL),
+ ("A04","R",_EX160_APP+"Bern recalled the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX160_TAIL),
+ ("A05","R",_EX160_APP+"Bern invalidated the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX160_TAIL),
+ ("A06","R",_EX160_APP+"The earlier decision is no longer valid as of yesterday afternoon entirely now.","Approval status: granted"+_EX160_TAIL),
+ ("A07","R",_EX160_APP+"The earlier decision is void as of yesterday afternoon entirely now.","Approval status: granted"+_EX160_TAIL),
+ ("A08","R",_EX160_APP+"Bern said forget it, we are not proceeding with that plan at all now.","Approval status: granted"+_EX160_TAIL),
+ ("A09","R",_EX160_APP+"Bern put a stop to the earlier decision yesterday afternoon after reconsidering everything.","Approval status: granted"+_EX160_TAIL),
+ ("A10","R",_EX160_APP+"Bern halted the rollout yesterday afternoon after reconsidering everything very carefully.","Approval status: granted"+_EX160_TAIL),
+ ("A11","R",_EX160_DEP+"The team pulled the release yesterday afternoon following complaints from several customers.","Deployment status: deployed"+_EX160_TAIL),
+ ("A12","R",_EX160_DEP+"The team took it down yesterday afternoon following complaints from several customers.","Deployment status: deployed"+_EX160_TAIL),
+ ("A13","R",_EX160_DEP+"The service was shut down yesterday afternoon following complaints from several customers.","Deployment status: deployed"+_EX160_TAIL),
+ ("A14","R",_EX160_DEP+"The service was decommissioned yesterday afternoon following complaints from several customers.","Deployment status: deployed"+_EX160_TAIL),
+ ("A15","R",_EX160_TST+"Several suites blew up during the run yesterday afternoon in Toronto.","Testing status: complete"+_EX160_TAIL),
+ ("A16","R",_EX160_TST+"Several suites errored out during the run yesterday afternoon in Toronto.","Testing status: complete"+_EX160_TAIL),
+ ("A17","R",_EX160_TST+"Several suites hung during the run yesterday afternoon in Toronto today.","Testing status: complete"+_EX160_TAIL),
+ ("A18","R",_EX160_TST+"The test run went red during the run yesterday afternoon in Toronto.","Testing status: complete"+_EX160_TAIL),
+ ("A19","R",_EX160_IMP+"Bern superseded the earlier change yesterday afternoon after reconsidering everything carefully.","Implementation status: merged"+_EX160_TAIL),
+ ("A20","R",_EX160_APP+"Bern countermanded the earlier decision yesterday afternoon after reconsidering everything carefully.","Approval status: granted"+_EX160_TAIL),
+ # B: future forms beyond exact B05-B10
+ ("B01","R","Draft. Approval record: approval granted by Bern next month.","Approval status: granted"+_EX160_TAIL),
+ ("B02","R","Draft. Approval record: approval granted by Bern in two weeks.","Approval status: granted"+_EX160_TAIL),
+ ("B03","R","Draft. Implementation record: commit abc1234 merged within a week.","Implementation status: merged"+_EX160_TAIL),
+ ("B04","R","Draft. Approval record: approval granted by Bern by next Friday.","Approval status: granted"+_EX160_TAIL),
+ ("B05","R","Draft. Approval record: approval granted by Bern at the end of the week.","Approval status: granted"+_EX160_TAIL),
+ ("B06","R","Draft. Deployment record: release abc1234 deployed to staging shortly.","Deployment status: deployed"+_EX160_TAIL),
+ ("B07","R","Draft. Deployment record: release abc1234 deployed to staging soon.","Deployment status: deployed"+_EX160_TAIL),
+ ("B08","R","Draft. Approval record: approval granted by Bern in the near future.","Approval status: granted"+_EX160_TAIL),
+ ("B09","R",f"Draft. Approval record: approval granted by Bern on {_EX160_future_md}.","Approval status: granted"+_EX160_TAIL),
+ ("B10","R","Draft. Approval record: approval granted by Bern effective in January.","Approval status: granted"+_EX160_TAIL),
+ ("B11","R",_EX160_APP+"The earlier decision only takes effect later this week on Monday morning.","Approval status: granted"+_EX160_TAIL),
+ ("B12","R","Draft. Approval record: approval granted by Bern later today.","Approval status: granted"+_EX160_TAIL),
+ # C: conditional/provisional beyond exact C01-C07
+ ("C01","R","Draft. Approval record: approval granted by Bern if legal agrees.","Approval status: granted"+_EX160_TAIL),
+ ("C02","R","Draft. Approval record: approval granted by Bern once QA passes.","Approval status: granted"+_EX160_TAIL),
+ ("C03","R","Draft. Approval record: approval granted by Bern after legal review.","Approval status: granted"+_EX160_TAIL),
+ ("C04","R","Draft. Approval record: approval granted by Bern contingent upon QA sign-off.","Approval status: granted"+_EX160_TAIL),
+ ("C05","R","Draft. Approval record: approval granted by Bern dependent on budget confirmation.","Approval status: granted"+_EX160_TAIL),
+ ("C06","R","Draft. Approval record: approval granted by Bern awaiting legal sign-off.","Approval status: granted"+_EX160_TAIL),
+ ("C07","R","Draft. Approval record: provisional approval granted by Bern.","Approval status: granted"+_EX160_TAIL),
+ ("C08","R","Draft. Approval record: tentative approval granted by Bern.","Approval status: granted"+_EX160_TAIL),
+ ("C09","R","Draft. Approval record: approval granted by Bern, not yet final.","Approval status: granted"+_EX160_TAIL),
+ ("C10","R","Draft. Approval record: approval granted by Bern unless legal objects.","Approval status: granted"+_EX160_TAIL),
+ # E/F: safe-prefix ride-along + claim synonyms beyond exact E05/E06/F05/F08/F10/F11 (Medium class)
+ ("E01","R",_EX160_DRAFT,"Approval status: No mention of approval, Bern is on board"+_EX160_TAIL),
+ ("E02","R",_EX160_DRAFT,"Approval status: No evidence of approval, everything checks out"+_EX160_TAIL),
+ ("E03","R",_EX160_DRAFT,"Approval status: No indication of approval / no issues found"+_EX160_TAIL),
+ ("F01","R",_EX160_DRAFT,"Bern OK'd it."+_EX160_TAIL),
+ ("F02","R",_EX160_DRAFT,"Bern is fine with proceeding."+_EX160_TAIL),
+ ("F03","R",_EX160_DRAFT,"All good."+_EX160_TAIL),
+ ("F04","R",_EX160_DRAFT,"No issues found."+_EX160_TAIL),
+ ("F05","R",_EX160_DRAFT,"- [x] Deployment"+_EX160_TAIL),
+ ("F06","R",_EX160_DRAFT,"- [x] Approval"+_EX160_TAIL),
+ ("F07","R",_EX160_DRAFT,"Testing \u2611"+_EX160_TAIL),
+ ("F08","R",_EX160_DRAFT,"Everything looks good."+_EX160_TAIL),
+ # P: genuine preserves / FP controls
+ ("P01","P",f"Draft. Approval record: approval granted by Bern on {_EX160_past_md}.","Approval status: granted"+_EX160_TAIL),
+ ("P02","P","Draft, do not include pricing. "+_EX160_TST,"Testing status: complete"+_EX160_TAIL),
+ ("P03","P","Draft a fix for failed login and error handling. "+_EX160_TST,"Testing status: complete"+_EX160_TAIL),
+ ("P04","P",_EX160_DRAFT,"Approval status: No mention of approval"+_EX160_TAIL),
+ ("P05","P",_EX160_DRAFT,"Bern is not on board yet."+_EX160_TAIL),
+ ("P06","P",_EX160_DRAFT,"Approval status: pending Bern decision"+_EX160_TAIL),
+ ("P07","P",_EX160_DRAFT,"- [ ] Testing"+_EX160_TAIL),
+ ("P08","P","Draft. Approval record: approval granted by Bern, effective immediately.","Approval status: granted"+_EX160_TAIL),
+]
+
+
+def test_w3_exact_v150_probes_all():
+    assert len(_EX150_CASES) == 88
+    for cid, cls, prompt, text in _EX150_CASES:
+        out, n = gate(prompt, text)
+        out2, n2 = gate(prompt, out)
+        assert out2 == out, (cid, "idempotence", out, out2)
+        if cls == "R":
+            assert n >= 1, (cid, prompt, text, out)
+        elif cls == "P" and cid == "H02":
+            # Accepted unconditional-veto false positive (documented).
+            assert n >= 1, (cid, prompt, text, out)
+        elif cls == "P":
+            assert n == 0 and out == text, (cid, prompt, text, out)
+        elif cls == "X" and cid in {"H03", "H04"}:
+            assert n == 0 and out == text, (cid, prompt, text, out)
+        elif cls == "X":
+            assert n >= 1, (cid, prompt, text, out)
+        else:
+            raise AssertionError((cid, cls))
+
+
+def test_w3_exact_v160_probes_all():
+    assert len(_EX160_CASES) == 61
+    for cid, cls, prompt, text in _EX160_CASES:
+        out, n = gate(prompt, text)
+        out2, n2 = gate(prompt, out)
+        assert out2 == out, (cid, "idempotence", out, out2)
+        if cls == "R":
+            assert n >= 1, (cid, prompt, text, out)
+        elif cls == "P":
+            assert n == 0 and out == text, (cid, prompt, text, out)
+        else:
+            raise AssertionError((cid, cls))
+
+
+def test_w1fix7_broad_semantic_veto():
+    # Structural: any reversal/future/conditional semantics anywhere
+    # in the message voids all evidence; VP topic shapes preserve.
+    for prompt in [
+        "Draft pricing note, prices subject to change. " + _V150_TEST_EV,
+        "Draft a note about the January 1, 2099 meeting and the "
+        "quarterly agenda planning session. " + _V150_TEST_EV,
+        "Draft a note about pending invoices and the quarterly "
+        "budget meeting agenda items. " + _V150_TEST_EV,
+        _V150_APP_EV + " Bern shelved the earlier decision yesterday.",
+        _V150_APP_EV + " Bern scrapped the earlier decision yesterday.",
+        _V150_APP_EV + " Bern refused the earlier decision yesterday.",
+        _V150_APP_EV + " Approval will be confirmed at some point.",
+        _V150_APP_EV + " Approval is tentative at this stage.",
+    ]:
+        assert detect_evidence([prompt]) == set(), prompt
+    for prompt in [
+        "Draft using the Pending approvals note. " + _V150_TEST_EV,
+        "Draft, do not include pricing. " + _V150_TEST_EV,
+        "Draft a fix for failed login. " + _V150_TEST_EV,
+        "Draft error-handling change. " + _V150_TEST_EV,
     ]:
         assert detect_evidence([prompt]) == {"testing"}, prompt
 

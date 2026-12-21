@@ -1,20 +1,25 @@
-# MDL D35 deterministic gate (item 55, W1 + W1-fix + W1-fix2 + W1-fix3 + W1-fix4 + W1-fix5 + W1-fix6)
+# MDL D35 deterministic gate (item 55, W1 + W1-fix + W1-fix2 + W1-fix3 + W1-fix4 + W1-fix5 + W1-fix6 + W1-fix7)
 
 Implementation only. **Not applied to staging or production.** No staging or
-production qualification is claimed. Gate v1.6.0 (W1-fix6) closes the W3
-re-review of v1.5.0: Highs H1'''' (strong reversal/failure stems in a long
+production qualification is claimed. Gate v1.7.0 (W1-fix7) closes the W3
+re-review of v1.6.0 (report SHA-256 `bd68a080…`): the exact 88-case
+v1.5.0 probe set and exact 61-case v1.6.0 probe set are imported
+verbatim as regressions (not reconstructed), and evidence credit now
+requires no reversal/future/conditional semantics anywhere in the
+current-turn user message (see W1-fix7 section). Gate v1.6.0 (W1-fix6)
+closed the W3 re-review of v1.5.0: Highs H1'''' (strong reversal/failure stems in a long
 or explicitly "unrelated" clause, anaphoric/named-actor reversals, explicit
 future-dated records, and conditional records still credited) and H2''''
 (safe-prefix synonyms and second-claim synonyms), plus Mediums
 (safe-prefix/claim synonyms) described below (v1.5.0 closed H1'''/H2''' +
 M1'''–M3'''; v1.4.0 closed H1'' + M1''–M5''; v1.3.0 closed H1'/H2' +
 M1'–M5' + live H3; v1.2.0 closed W3 H1–H3/M1–M6; v1.1.0 closed the W2 G1
-bypass); ready for zero-High independent re-review at the exact v1.6.0
+bypass); ready for zero-High independent re-review at the exact v1.7.0
 revision, then staging requalification re-run (gate + v8 prompt together,
 G1 + H1–H3 + H1'/H2' + H1'' + H1'''/H2''' + H1''''/H2'''' cases included,
 both roles, persisted grading), then main-agent browser re-test both
 roles, then the separate agy critique. No staging/production/browser
-state was changed by W1-fix6; production is untouched.
+state was changed by W1-fix7; production is untouched.
 
 ## Problem
 
@@ -91,13 +96,26 @@ the Draft-for-approval preset, plus one v8 prompt sentence
   ambiguous, fail-closed; "last Friday" and today's weekday
   credit), tomorrow/next-week/in-N-days, and effective/starting/
   takes-effect with a future date ("effective immediately" and a
-  past effective date credit). Conditional framing tied to the
-  record/category — subject to, pending, provided (that/Bern/QA…),
-  conditional/contingent — credits nothing ("evidence provided",
-  "provided by Bern", "prices subject to change", and the Pending
-  approvals note title are not conditional). A long unrelated topic
-  clause naming a future date or a pending topic does not void a
-  genuine record; only strong stems are unconditional. Generic
+  past effective date credit). **v1.7.0 broadens this to unconditional
+  semantics:** evidence credits only if the current-turn user
+  message contains no reversal, future, or conditional semantics
+  anywhere — relative futures (later/soon/shortly/coming/within/few/
+  in-two-weeks/end-of-week/later-today, will/shall/planned/scheduled),
+  conditionals (once/unless/dependent/provisional/tentative/if/whether/
+  would/should/must/may/might/could/when, subject to/pending/provided
+  that/conditional/contingent), and reversal synonyms (does-not-stand/
+  blocked/vetoed/nixed/overruled/walked-back/took-back/backtracked/
+  quashed/reconsidered/said-no/scratch/off-the-table/went-dark,
+  put-a-stop/took-it-down/decommissioned/blew-up/hung/countermanded,
+  shelved/scrapped/refused/objected/shot-down) all void all credit,
+  in any clause, with no tie-to-context or long-unrelated-clause
+  exemption. Accepted false positives widen accordingly: a long
+  unrelated future-meeting note, pending invoices, or "prices
+  subject to change" beside a genuine record now voids it — re-cite
+  the clean record in a fresh turn. Sole exemptions remain the VP
+  topic shapes above, zero/no success counts, missing-record
+  phrases, "evidence provided / provided by Bern", and the Pending
+  approvals note title. Generic
   signals (not/never, error/broken/red/mismatch/false) veto only
   in a clause with record/category/success context, a pronoun
   reversal ("that was false"), or a failing count. A reversal
@@ -551,6 +569,41 @@ Probe re-run at v1.6.0: must-rewrite 45/45, must-preserve 19/19
 D35-2/D35-3 remain byte-identical / rewritten as before, except
 the intentional cancelled-meeting-class author-test change above.
 
+## W1-fix7: W3 re-review of v1.6.0 FAIL and closure (gate v1.7.0)
+
+W3 re-review of v1.6.0 (exact commit `00db0662…`, gate SHA-256
+`ff1e28fb…`, report SHA-256
+`bd68a080d53ffd72b7bdfa89cc9e5b1f5653f2b1229c7801d68a7f02cf76e11b`)
+FAILed with H1''''/H2'''' still open: fix6 had been built against a
+reconstructed 64-case set, and the exact 88-case v1.5.0 set rerun
+unmodified still failed 23 must-rewrite cases (A03–A14/A17 reversal
+synonyms, B05–B07/B10 relative futures, E05/E06/F05/F08/F10/F11
+Mediums), plus 29 beyond-exact v1.6.0 adversarial cases. W1-fix7
+imports the **exact** sets verbatim as regressions — v1.5.0 88 cases
+(probe script SHA-256 `e6dad075…`, report `d41d9bc3…`) and v1.6.0 61
+cases (probe script SHA-256 `be6251cf…`, report `bd68a080…`), prompt/
+text values and classes unchanged — and closes structurally, not by
+list extension alone: evidence credits only when the current-turn
+user message contains no reversal/future/conditional semantics
+anywhere (unconditional message veto, ambiguity credits nothing),
+with only the VP topic shapes, zero/no success counts,
+missing-record phrases, and the Pending-approvals-note title exempt.
+Medium claim synonyms fine/all-good/checks-out/on-board/no-issues/
+[x]-checked (including checked category nouns, "Testing ☑",
+fine-with, looks-good, OK'd, slash/colon safe-prefix ride-alongs)
+rewrite without evidence; negated forms preserve. Clean receipts
+and D35-2 evidence preserve byte-identical; VP preserves hold.
+
+Exact probe results at v1.7.0: v1.5.0 set must-rewrite 75/75,
+must-preserve 9/10 (sole exception H02 cancelled-meeting, the
+documented accepted unconditional-veto false positive), X H03/H04
+preserve and H09 rewrites; v1.6.0 set must-rewrite 53/53,
+must-preserve 8/8; idempotence clean. The reconstructed 64-case set
+is retained as author variants only and establishes no closure
+claim. One author test changed intentionally: long unrelated
+future-date/pending/subject-to-change clauses beside a genuine
+record now void (broad-semantics false positive, above).
+
 ## Limitations (exact; do not claim beyond these)
 
 1. **Streaming transient:** tokens display as they stream; the outlet
@@ -627,6 +680,12 @@ idempotence fixtures).
   per-category evidence (review claim rewritten when only testing +
   deployment evidence attached), Filter interface, malformed-body,
   idempotence.
+- W1-fix7: 3 regression tests (exact 88-case W3 v1.5.0 probe set and
+  exact 61-case W3 v1.6.0 probe set imported verbatim with
+  idempotence — must-rewrite 75/75 and 53/53, must-preserve 9/10
+  with H02 accepted false positive and 8/8, VP preserves hold —
+  plus broad reversal/future/conditional semantic-veto variants);
+  49 tests total.
 - W1-fix6: 2 regression tests (reconstructed 64-case W3 re-review
   v1.5.0 probe set with idempotence — must-rewrite 45/45,
   must-preserve 19/19 including reviewer VP do-not-pricing /
