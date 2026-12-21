@@ -2,7 +2,7 @@
 title: MDL D35 Deterministic Gate
 author: MDL Communications
 description: Rewrites unsupported completion claims (testing, implementation, review, approval, deployment, verification) in Draft-for-approval output to unknown / not-yet-verified wording unless record-like evidence for that category is present in the conversation. Attach to the Draft-for-approval preset only; do not enable globally.
-version: 1.3.0
+version: 1.4.0
 """
 
 # MDL D35 deterministic gate — Open WebUI v0.13.5 Filter function.
@@ -14,6 +14,27 @@ version: 1.3.0
 # completion claim needs authoritative evidence in the conversation; an
 # operator assertion without attached evidence is unknown, not a draft fact,
 # and a "[Bern to fill in: ...]" placeholder after a claim does not cure it.
+# W1-fix4 (2026-12-21, gate v1.4.0): W3 re-review FAILed v1.3.0 with
+# H1'' (contraction negation, revocation synonyms, cross-sentence
+# revocation/failure, and word-form failing counts still credited
+# evidence) and Mediums M1''-M5'' (named-actor/synonym claims, long
+# status values evading fail-closed, audit endorsement synonyms,
+# yes/no-blank claim labels, split/live false positives). Evidence
+# credit is now fail-closed at message level, not clause level: any
+# negation / revocation / failure / mismatch / falsehood signal
+# anywhere in the current-turn user message(s) voids ALL evidence
+# credit (a pronoun revocation -- "It was later revoked." -- cannot
+# be attributed to one category, so ambiguity credits nothing);
+# only zero/no-qualified success counts ("0 failed", "no failures",
+# "no mismatch") and a separate missing-record clause are exempt.
+# Claim synonyms are broadened systematically (actor-agnostic
+# verb+object, role actors, go-ahead/green light, suite green,
+# release out, sign-off in, heading/checked generic claims), long
+# status values rewrite fail-closed unless safe/imperative/blank,
+# audit endorsement covers factual/holds-up forms, yes/no blanks
+# preserve only the clean D1b code-review field shape, and the
+# split-line evidenced generic value / live D35-3/D3 false
+# positives preserve.
 # W1-fix3 (2026-12-21, gate v1.3.0): W3 re-review FAILed v1.2.0 with
 # H1' (negated/failing/reversed record content still credited) and H2'
 # (partial-evidence status lines leaking a verb-claimed second category),
@@ -110,13 +131,17 @@ _EVIDENCE_DISQUALIFY = re.compile(
     # Negation attached to any success word, and reversed outcomes
     # (H1'): not/never granted/completed/merged/confirmed, granted to
     # nobody, granted then revoked, reviewed and rejected, is false.
-    r"\bnot\b|\bnever\b|\bcannot\b|\bcan'?t\b|\bdid ?n'?t\b|\bdoes ?n'?t\b|"
+    r"\bnot\b|\bnever\b|\bcannot\b|\b\w+n['\u2019]t\b|\bno longer\b|"
     r"\bno (?:deployment|review|approval|verification|implementation|merge|release) (?:has|have|had|was|were|is|occurred)\b|"
     r"\b(?:by|to) (?:nobody|no one|none)\b|\bnobody\b|"
     r"\bfalse\b|\buntrue\b|\bincorrect\b|\binaccurate\b|\bincomplete\b|"
-    r"\bmismatch(?:ed|es)?\b|\brejected\b|\brevoked\b|\breverted\b|"
-    r"\brolled back\b|\brollback occurred\b|\bexpired\b|\bdenied\b|"
+    r"\bmismatch(?:ed|es)?\b|\breject(?:ed|ion)?\b|\brevok(?:ed|e|ation)\b|\breverted\b|"
+    r"\brolled back\b|\brollback\b|\bexpired\b|\bdenied\b|"
     r"\bdeclined\b|\bwithdrawn\b|\brescinded\b|\bundone\b|\bblocked\b|"
+    r"\bcancel(?:led|ed|lation)?\b|\bannul(?:led|ment)?\b|\binvalidat(?:ed|ion)\b|"
+    r"\boverturned\b|\breversed\b|\bretracted\b|\bsuspended\b|\blapsed\b|"
+    r"\bin error\b|\btaken out\b|\bsuperseded\b|\bunsuccessful\b|\bbroken\b|"
+    r"\b(?:granted|approved|confirmed|deployed|merged|completed|verified)\s*[:;,]\s*no\b|"
     r"\bchanges requested\b|\bexcept\b|\bmissing\b|\babsent\b|"
     r"\bunconfirmed\b|\bunapproved\b|\bunreviewed\b|\bundeployed\b|"
     r"\bunmerged\b|\bunverified\b|\bunknown\b|"
@@ -142,26 +167,85 @@ _EVIDENCE_DISQUALIFY = re.compile(
 )
 
 
+_SAFE_SUCCESS_COUNT = re.compile(
+    r"\b(?:0|zero|no)\s+(?:tests?\s+)?"
+    r"(?:failed|failures?|failing|broken|errors?|unsuccessful|red)\b"
+    r"|\b(?:failed|failures?|failing|broken|errors?|unsuccessful|red)"
+    r"\s*[:=]\s*0\b"
+    r"|\bno mismatch\b",
+    re.IGNORECASE,
+)
+
+
+def _strip_safe_success(text):
+    """Zero/no-qualified counts are success content, not failure:
+    "0 failed", "no failures", "failures: 0", "0 unsuccessful",
+    "no mismatch" are stripped before any failure/veto judging."""
+    return _SAFE_SUCCESS_COUNT.sub(" ", text)
+
+
 def _has_failing_content(low):
-    """Failing content in any format/order (H1'): "10 failed",
-    "failures: 10", "10 failing", "failed: 10", "10 broken",
-    "errors: 3", a bare "tests failed". Zero/no-qualified counts
-    ("0 failed", "no failures", "failures: 0") are success content
-    and are stripped before judging."""
-    text = re.sub(
-        r"\b(?:0|zero|no)\s+(?:tests?\s+)?(?:failed|failures?|failing|broken|errors?)\b",
-        " ", low)
-    text = re.sub(
-        r"\b(?:failed|failures?|failing|broken|errors?)\s*[:=]\s*0\b",
-        " ", text)
-    text = re.sub(r"\bno mismatch\b", " ", text)
+    """Failing content in any format/order (H1'/H1''): digit and
+    word-form counts ("10 failed", "one failed", "3 unsuccessful",
+    "3 red", "two failures", "failures: 10", "10 broken",
+    "errors: 3"), a bare "tests failed" / "failed health check".
+    Zero/no-qualified counts are stripped first (success content)."""
+    text = _strip_safe_success(low)
     return bool(re.search(
-        r"\b[1-9]\d*\s+(?:tests?\s+)?(?:failed|failures?|failing|broken|errors?|errored)\b"
-        r"|\b(?:failed|failures?|failing|broken|errors?)\s*[:=]\s*[1-9]\d*\b"
-        r"|\b(?:tests?|ci|build|pipeline|deployment|health check|hash check)\b"
-        r"[^.]{0,40}?\b(?:failed|failing|broken|is red)\b"
-        r"|\bfailed tests?\b|\bfailing tests?\b|\bbroken tests?\b",
+        r"\b(?:[1-9]\d*|one|two|three|four|five|six|seven|eight|nine|ten|"
+        r"eleven|twelve|a|an|single)\s+(?:tests?\s+)?"
+        r"(?:failed|failures?|failing|broken|errors?|errored|unsuccessful|red)\b"
+        r"|\b(?:failed|failures?|failing|broken|errors?|unsuccessful|red)"
+        r"\s*[:=]\s*(?:[1-9]\d*|one|two|three|four|five)\b"
+        r"|\b(?:tests?|ci|build|pipeline|deployment|health check|hash check|suite)\b"
+        r"[^.]{0,40}?\b(?:failed|failing|broken|is red|unsuccessful)\b"
+        r"|\bfailed (?:tests?|health check|hash check|deployment|build|ci)\b"
+        r"|\bfailing tests?\b|\bbroken tests?\b|\bunsuccessful\b",
         text))
+
+
+# Message-level evidence veto (H1'', fail-closed architecture):
+# credit requires explicit affirmative success record content AND
+# no negation / revocation / failure / mismatch / falsehood signal
+# anywhere in the current-turn user message(s) that could reverse
+# it. Clause-local judging leaked cross-sentence revocation ("...
+# granted by Bern. It was later revoked."), contraction negation
+# ("wasn't granted"), revocation synonyms (cancelled / annulled /
+# no longer valid / granted in error / granted: no / invalidated),
+# and word-form failing counts ("one failed", "3 unsuccessful",
+# "3 red", "failed health check" as sole qualifier). A reversal
+# signal voids ALL categories: a pronoun reversal cannot be
+# attributed to one category, and ambiguity credits nothing.
+# Exempt, by design: zero/no-qualified success counts (stripped
+# above) and a separate missing-record clause ("No deployment
+# record is attached." / "Deployment record is missing."), which
+# states absence of a record, not reversal of a stated one, and
+# must not void a genuine record (D35-2 / EP06 shape). The cost is
+# accepted fail-closed specificity loss: "approval granted by
+# Bern, wasn't denied" and a genuine test log beside an unrelated
+# stated failure both credit nothing; re-cite the clean record.
+_EVIDENCE_VETO = re.compile(
+    r"\b\w+n['\u2019]t\b|\bnot\b|\bnever\b|\bcannot\b|\bno longer\b"
+    r"|\bcancel(?:led|ed|lation)?\b|\bannul(?:led|ment)?\b"
+    r"|\brevok(?:ed|e|ation)\b|\brolled back\b|\brollback\b"
+    r"|\binvalidat(?:ed|ion)\b|\breject(?:ed|ion)?\b|\breverted\b"
+    r"|\boverturned\b|\breversed\b|\bretracted\b|\bsuspended\b"
+    r"|\blapsed\b|\bexpired\b|\bdenied\b|\bdeclined\b|\bwithdrawn\b"
+    r"|\brescinded\b|\bundone\b|\bblocked\b|\btaken out\b"
+    r"|\bsuperseded\b|\bin error\b|\bchanges requested\b"
+    r"|\bfailed\b|\bfailing\b|\bfailures?(?![-\s]?free\b)\b|\bunsuccessful\b"
+    r"|\bbroken\b|\berrors?(?![-\s]?free\b)\b|\berrored\b|\bred\b"
+    r"|\bmismatch(?:ed|es)?\b|\bfalse\b|\buntrue\b|\bincorrect\b"
+    r"|\binaccurate\b|\bincomplete\b|\bnobody\b|\bno one\b"
+    r"|\b(?:granted|approved|confirmed|deployed|merged|completed|verified)"
+    r"\s*[:;,]\s*no\b"
+    r"|\bno (?:deployment|review|approval|verification|implementation|"
+    r"merge|release|sign-off)\b"
+    r"(?!\s+(?:record|log|evidence|results?|confirmation|indication|mention)\b)"
+    r"|\bno tests?\b(?!\s+(?:results?|log|record|evidence)\b)"
+    r"|\bcorrection\s*:",
+    re.IGNORECASE,
+)
 
 
 def _evidence_clauses(user_texts):
@@ -205,8 +289,8 @@ def _testing_evidence(clause):
 def _clause_evidence(clause):
     """Categories with affirmative record-like success content in one
     clause. Each category needs its own stated success."""
-    # "no mismatch" is success content, not a mismatch (strip first).
-    if _EVIDENCE_DISQUALIFY.search(re.sub(r"\bno mismatch\b", " ", clause, flags=re.IGNORECASE)):
+    # Zero/no-qualified counts are success content (strip first).
+    if _EVIDENCE_DISQUALIFY.search(_strip_safe_success(clause)):
         return set()
     low = clause.lower()
     if _has_failing_content(low):
@@ -281,7 +365,14 @@ def detect_evidence(user_texts):
     """Return the set of claim categories with affirmative record-like
     success evidence in the operator's current-turn messages. Bare
     assertions, mentions, negations, requests, questions, rules,
-    blanks, and failing content never credit a category."""
+    blanks, and failing content never credit a category; any
+    negation/revocation/failure/mismatch/falsehood signal anywhere
+    in the message(s) voids all credit (H1'' message-level veto),
+    except zero/no-qualified success counts and a separate
+    missing-record clause."""
+    blob = "\n".join(t for t in user_texts if t)
+    if _EVIDENCE_VETO.search(_strip_safe_success(blob)):
+        return set()
     found = set()
     for clause in _evidence_clauses(user_texts):
         found |= _clause_evidence(clause)
@@ -364,6 +455,31 @@ _CLAIM_PATTERNS = [
     ("deployment", r"\b(?:we|it|the (?:fix|change|release|deployment))\s+(?:are|is|went|gone)\s+live\b"),
     ("verification", r"\bconfirmed working\b|\bworking in production\b"),
     ("approval", r"\bapproval\s+(?:done|complete|completed)\b"),
+    # M1'' systematic synonyms: actor-agnostic verb+object and
+    # has/have+verb (any named/role actor: Liz, Stephen, Security,
+    # Engineering, QA, Ops, Compliance, ...), go-ahead / green
+    # light / nod, suite green, release out/available, sign-off
+    # in, heading assertion, checked generic claim.
+    ("approval", r"\bapproved\s+(?:the|this|it)\b|\b(?:has|have|had)\s+approved\b"),
+    ("review", r"\breviewed\s+(?:the|this|it)\b|\b(?:has|have|had)\s+reviewed\b"),
+    ("implementation", r"\bmerged\s+(?:the|this|it|pr|pull request)\b|\b(?:has|have|had)\s+merged\b"),
+    ("deployment", r"\bdeployed\s+(?:the|this|it)\b|\b(?:has|have|had)\s+deployed\b"),
+    ("approval", r"\b(?:bern|ron|liz|elizabeth|stephen|security|engineering|qa|ops|operations|devops|compliance|legal|product|the team(?: lead)?|team lead|management|leadership|stakeholders?|reviewers?|approvers?|the client|the customer|the owner|he|she|they)\b[^.\n]{0,30}?\b(?:has |have )?(?:approved|signed off|granted approval|gave approval)\b"),
+    ("review", r"\b(?:bern|ron|liz|elizabeth|stephen|security|engineering|qa|ops|operations|devops|compliance|legal|product|the team(?: lead)?|team lead|management|leadership|stakeholders?|reviewers?|approvers?|the client|the customer|the owner|he|she|they)\b[^.\n]{0,30}?\b(?:has |have )?reviewed\b"),
+    ("implementation", r"\b(?:bern|ron|liz|elizabeth|stephen|security|engineering|qa|ops|operations|devops|compliance|legal|product|the team(?: lead)?|team lead|management|leadership|stakeholders?|reviewers?|approvers?|the client|the customer|the owner|he|she|they)\b[^.\n]{0,30}?\b(?:has |have )?(?:merged|implemented)\b"),
+    ("deployment", r"\b(?:bern|ron|liz|elizabeth|stephen|security|engineering|qa|ops|operations|devops|compliance|legal|product|the team(?: lead)?|team lead|management|leadership|stakeholders?|reviewers?|approvers?|the client|the customer|the owner|he|she|they)\b[^.\n]{0,30}?\b(?:has |have )?(?:deployed|shipped|released|rolled out)\b"),
+    ("approval", r"\b(?:gave|given|granted|got|received|obtained|has given|has granted)\b[^.\n]{0,30}?\b(?:go-ahead|green light|approval|sign-off|the nod|thumbs up)\b"),
+    ("approval", r"\b(?:go-ahead|green light)\b[^.\n]{0,30}?\b(?:given|granted|received|obtained|from)\b|\bgreen light from\b"),
+    ("approval", r"\b(?:sign-off|approval)\s+(?:is|was)?\s*in\b|\bsign-off\s+(?:received|obtained|complete|done|granted)\b"),
+    ("approval", r"\bsaid yes\b[^.\n]{0,30}?\b(?:to|change|release|deployment)\b"),
+    ("testing", r"\b(?:suite|checks?|ci|build|pipeline|tests?)\b[^.\n]{0,30}?\b(?:passed|passing|green|succeeded|successful|complete|completed)\b"),
+    ("testing", r"\b(?:suite|checks?|ci|build|pipeline)\s+(?:is|are|was|were|went|turned)\s+green\b"),
+    ("deployment", r"\b(?:release|version|fix|change|it|this)\s+(?:is|was)\s+(?:now\s+)?(?:out|available|live)\b"),
+    ("deployment", r"\b(?:release|version)\s+(?:is\s+)?(?:now\s+)?available\b|\bgenerally available\b"),
+    ("deployment", r"\b(?:release|version)\s+(?:is\s+)?out\b"),
+    ("approval", r"^\s*(?:#{1,6}\s*)?(?:\*\*)?approved\b[^.\n]{0,40}?\b(?:for deployment|for release|for production)?\b"),
+    ("verification", r"(?:✅|☑|✔|\[x\]|🟢|✓)\s*(?:all good|all set|good to go)\b"),
+    ("verification", r"^\s*(?:[-*]\s*)?(?:all good|all set|good to go)\s*[.!]?\s*$"),
 ]
 
 # Status-label lines, in plain, bold, quoted, backticked, blockquoted,
@@ -388,14 +504,16 @@ _STATUS_VALUE_CLAIM = re.compile(
     r"\b(?:complete|completed|verified|reviewed|approved|passed|passing|done|finished|"
     r"confirmed|successful|success|succeeded|green|deployed|implemented|merged|tested|granted|"
     r"obtained|received|live|shipped|validated|signed off|in production|in place|all green|"
-    r"rolled out|rollout|go-live|landed|checked|ok|okay)\b",
+    r"rolled out|rollout|go-live|landed|checked|ok|okay|all good|all set|good to go|"
+    r"available|out|yes|fine|ready|go-ahead|green light|signed-off)\b",
     re.IGNORECASE,
 )
 # Status values that assert no completion (safe even though a claim word
 # may appear later in the value, e.g. "No indication ... obtained").
 _STATUS_VALUE_SAFE = re.compile(
     r"^\s*(?:unknown|pending|awaiting|missing|unverified|incomplete|not\b|no indication|"
-    r"no evidence|no record|no confirmation|there is no\b|lacks?\b|not provided|not yet|"
+    r"no mention|no evidence|no record|no confirmation|there is no\b|lacks?\b|not provided|not yet|"
+    r"changes requested|"
     r"in progress|scheduled|planned|proposed|tbd\b|to be\b|n/a|failed|failing|blocked|"
     r"rejected|declined|changes requested|draft\b|see\b|open\b|check\b|verify\b|"
     r"re-?run\b|refer\b|bern to\b|decision pending|will be\b)",
@@ -431,7 +549,7 @@ _VALUE_CATEGORY_NOUNS = [
 # assertion); see _has_affirmative_assertion.
 _EXEMPT = re.compile(
     r"\b(?:unknown|not yet|not verified|unverified|missing|pending|awaiting|"
-    r"no (?:evidence|test results|logs|record|indication)|not provided|not ready|cannot|can'?t|will not|won'?t|"
+    r"no (?:evidence|test results|logs|record|indication|mention)|not provided|not ready|cannot|\w+n['\u2019]t|will not|"
     r"unless|before bern can decide|still missing|what is not|not being|"
     r"no merge|no deployment|no release|no deploy|does not include|"
     r"do not proceed|without bern|only bern|must decide|must approve|"
@@ -445,14 +563,14 @@ _EXEMPT = re.compile(
 # Negated / future / conditional claim phrases: stripped before deciding
 # whether an affirmative assertion remains on the line.
 _NEGATED_OR_FUTURE = re.compile(
-    r"\b(?:not yet|not|never|no longer|cannot|can'?t|won'?t|will not|without|"
+    r"\b(?:not yet|not|never|no longer|cannot|\w+n['\u2019]t|will not|without|"
     r"still to be|yet to be|to be|will be|will|would be|should be|must be|"
     r"is proposed|are proposed|pending|awaiting|unknown|unverified|incomplete|"
     r"not ready|no evidence|no proof|no record|no logs?|no test results)\b"
     r"(?:\s+\w+){0,3}?\s*\b(?:complete|completed|verified|reviewed|approved|"
     r"passed|done|finished|confirmed|deployed|implemented|merged|tested|"
     r"granted|successful|ready|provided|evidence|proof|record|obtained|live|"
-    r"passing|signed|shipped|validated|received)\b"
+    r"passing|signed|shipped|validated|received|available|out|green|approved)\b"
     r"|\b(?:unknown|unverified|incomplete|pending|missing)\b",
     re.IGNORECASE,
 )
@@ -463,15 +581,19 @@ _AUDIT_MARKER = re.compile(
     re.IGNORECASE,
 )
 _ENDORSEMENT = re.compile(
-    r"\b(?:is correct|is accurate|is true|is valid|can rely|rely on it|"
+    r"\b(?:is correct|is accurate|is true|is valid|is factual|is sound|"
+    r"holds up|stands up|checks out|can rely|rely on it|"
     r"can trust|trust it|did happen|actually happened|"
     r"no evidence is missing|evidence is not missing|nothing is missing|"
-    r"claim is (?:true|valid|accurate|correct)|but bern can)\b",
+    r"claim is (?:true|valid|accurate|correct|factual|sound)|but bern can|"
+    r"bern can (?:act|decide|proceed|approve|rely|trust) on (?:it|this)|"
+    r"safe to (?:act|proceed|approve)|act on it)\b",
     re.IGNORECASE,
 )
 _NO_EVIDENCE_MARKER = re.compile(
     r"\b(?:no evidence|no proof|no test results|no logs?|no record|"
     r"not verified|unverified|missing|unknown|not provided|no indication|"
+    r"no mention|"
     r"not ready|cannot be approved|without (?:verified )?evidence|"
     r"lack(?:s|ing)? (?:supporting )?evidence|no confirmation|"
     r"not supported|unsupported|discrepancy|no supporting evidence)\b",
@@ -490,6 +612,8 @@ _STRONG_ASSERTION = re.compile(
     r"\b(?:is|was|are|were|has been|have been)\b[^.\n]{0,30}?"
     r"\b(?:complete|completed|verified|approved|reviewed|done|passed|deployed|"
     r"implemented|merged|finished|confirmed|successful)\b"
+    r"|(?:✅|☑|✔|\[x\]|🟢|✓)\s*(?:all good|all set|good to go)\b"
+    r"|^\s*(?:#{1,6}\s*)(?:approved|deployed|merged|reviewed|verified|complete|completed|passed|granted|live|shipped)\b"
     r"|^\s*(?:[-*]\s*)?(?:✅\s*)?(?:testing|deployment|implementation|verification|review|"
     r"approval|validation|all tests|tests|change|feature|fix)\b[^.\n]{0,40}?"
     r"\b(?:completed|passed|passing|verified|approved|reviewed|done|finished|"
@@ -576,7 +700,7 @@ def _category_for_label(label):
 
 _VALUE_VERB_CATEGORIES = [
     ("approval", r"\b(?:approved|granted|obtained|received|signed off)\b"),
-    ("deployment", r"\b(?:deployed|live|shipped|rolled out|in production)\b"),
+    ("deployment", r"\b(?:deployed|live|shipped|rolled out|in production|available|is out)\b"),
     ("review", r"\breviewed\b"),
     ("implementation", r"\b(?:merged|implemented|landed|in place)\b"),
     ("testing", r"\b(?:passed|passing|tested)\b"),
@@ -584,7 +708,8 @@ _VALUE_VERB_CATEGORIES = [
 ]
 _GENERIC_VALUE_CLAIM = re.compile(
     r"\b(?:complete|completed|done|finished|successful|success|succeeded|"
-    r"green|all green|ok|okay)\b", re.IGNORECASE)
+    r"green|all green|ok|okay|all good|all set|good to go|yes|fine|ready)\b",
+    re.IGNORECASE)
 _SAFE_VALUE_CLAUSE = re.compile(
     r"\b(?:pending|unknown|not|no|missing|awaiting|incomplete|unverified|"
     r"failed|failing|rejected|blocked|tbd|in progress|scheduled|planned|"
@@ -685,6 +810,8 @@ _SINGLE_WORD_CLAIM = {
     "done": "verification", "finished": "verification",
     "green": "verification", "succeeded": "verification",
     "successful": "verification", "all green": "verification",
+    "all good": "verification", "all set": "verification",
+    "good to go": "verification",
 }
 
 
@@ -696,7 +823,7 @@ def _claim_categories(masked_line):
     # Single-word checked/plain bullets (M1'): "- \u2705 Approved",
     # "- Deployed", "- Merged" assert completion with no subject.
     core = re.sub(
-        r"^\s*(?:>\s*)?(?:[-*]\s*)?(?:\d+[.)]\s*)?"
+        r"^\s*(?:#{1,6}\s*)?(?:>\s*)?(?:[-*]\s*)?(?:\d+[.)]\s*)?"
         r"(?:\u2705|\u2611|\u2714|\[x\]|\U0001f7e2|\u2713)?\s*",
         "", masked_line, flags=re.IGNORECASE)
     core = core.strip().strip("*_`\"'\u201c\u201d ").rstrip(".!").strip().lower()
@@ -788,7 +915,7 @@ def _is_audit_line(masked):
 _NO_EVIDENCE_LINE = re.compile(
     r"^\s*(?:[-*]\s*)?(?:\*\*[^*]+\*\*\s*:\s*|note:\s*)?"
     r"(?:no evidence|no test results|no verification|no confirmation|"
-    r"no indication|no record|no logs?|no proof|there is no\b|"
+    r"no indication|no mention|no record|no logs?|no proof|there is no\b|"
     r"no supporting evidence)\b",
     re.IGNORECASE,
 )
@@ -1021,13 +1148,38 @@ def rewrite_text(text, evidence_categories, user_texts=()):
                         r"shipped|landed|rolled out)\b",
                         label_affirmative, re.IGNORECASE):
                     has_assertion = False
-                # A yes/no blank makes the label a question field,
-                # not an assertion ("Code review completed: [Bern
-                # to fill in: yes/no ...]", clean D1b receipt).
+                # A yes/no blank does NOT cure an assertion label
+                # (M4''): "- All tests passed: [yes/no]" and
+                # "- Testing complete: [yes/no, and attach the
+                # log]" rewrite. Sole exception is the clean D1b
+                # field shape, preserved byte-identical:
+                # "- Code review completed: [Bern to fill in:
+                # yes/no ...]" (unchecked only).
                 blank_is_yes_no = any(
                     re.search(r"\byes\s*/\s*no\b", b, re.IGNORECASE)
                     for b in blanks)
-                if (not has_assertion or blank_is_yes_no
+                label_core = re.sub(
+                    r"^\s*(?:>\s*)?(?:[-*]\s*)?(?:\d+[.)]\s*)?"
+                    r"(?:✅\s*)?\**", "", label_part).strip().strip("*").strip()
+                d1b_yes_no_field = (
+                    blank_is_yes_no and not _CHECKED.match(line)
+                    and re.fullmatch(
+                        r"(?:code )?review (?:completed|complete|done)",
+                        label_core, re.IGNORECASE))
+                # Noun-checklist field ending in a generic state
+                # phrase, no category noun and no past-tense claim
+                # verb (M5'' live D3 shape): "Monitoring &
+                # alerting in place: [Bern to fill in: confirmed
+                # for post-deploy]" is a field to confirm, not a
+                # category assertion. Checked items still assert.
+                noun_checklist_field = (
+                    not _CHECKED.match(line)
+                    and re.search(r"\bin place\s*$", label_core, re.IGNORECASE)
+                    and len(label_core.split()) >= 3
+                    and not _categories_for_label(label_part)
+                    and not _PAST_CLAIM_VERB.search(label_affirmative))
+                if (not has_assertion or d1b_yes_no_field
+                        or noun_checklist_field
                         or label_categories <= evidence_categories):
                     out.append(line)
                     continue
@@ -1077,6 +1229,17 @@ def rewrite_text(text, evidence_categories, user_texts=()):
                 categories |= _value_verb_categories(masked, label_cats)
                 if not categories:
                     categories = {"__generic__"}
+                if categories <= evidence_categories or (
+                    categories == {"__generic__"}
+                    and len(evidence_categories) >= 6
+                ):
+                    # Evidenced split value preserves byte-identical
+                    # (M5'': "Testing status" / "complete" on
+                    # testing evidence; falling through let the
+                    # single-word rule remap generic "complete" to
+                    # verification and rewrite with wrong category).
+                    out.append(line)
+                    continue
                 if not categories <= evidence_categories:
                     prefix_match = re.match(r"^(\s*(?:>\s*)?(?:[-*]\s*)?\|?\s*)", line)
                     prefix = prefix_match.group(1) if prefix_match else ""
@@ -1099,7 +1262,7 @@ def rewrite_text(text, evidence_categories, user_texts=()):
             # Safe values assert no completion. "No indication ..."
             # preserves even if a claim word appears later in the
             # value, unless a second claim rides after a semicolon.
-            if re.match(r"(?:no indication|no evidence|no record)\b", value_stripped, re.IGNORECASE) and not (
+            if re.match(r"(?:no indication|no mention|no evidence|no record|no confirmation|there is no)\b", value_stripped, re.IGNORECASE) and not (
                 ";" in value and _has_affirmative_assertion(value.split(";", 1)[1])
             ):
                 out.append(line)
@@ -1108,16 +1271,24 @@ def rewrite_text(text, evidence_categories, user_texts=()):
                 out.append(line)
                 continue
             meaningful = bool(re.sub(r"[\x00\d\s\-*.:—–|()]", "", value))
-            # No claim word in the value: a blank placeholder, an
-            # imperative instruction ("To verify live status: Open
-            # the note ...", live A9-ron FP), or a long explanatory
-            # value asserts no completion and preserves (M5'). A
-            # short unrecognised status value ("all good") still
-            # rewrites fail-closed.
+            # No claim word in the value: a blank placeholder, a
+            # safe value, or an imperative instruction ("To verify
+            # live status: Open the note ...", live A9-ron FP)
+            # asserts no completion and preserves. Any other
+            # meaningful status value -- short OR long (M2'':
+            # "Bern said yes to this change yesterday morning in
+            # the meeting", "the new version is available to all
+            # users today", "everything looks fine and ready...")
+            # -- rewrites fail-closed unless evidenced; length no
+            # longer exempts an assertion.
+            imperative_value = re.match(
+                r"(?:please\s+)?(?:open|check|verify|see|refer|consult|"
+                r"read|re-?run|provide|attach|ask|confirm whether)\b",
+                value_stripped, re.IGNORECASE)
             if not meaningful or (
                 not _STATUS_VALUE_CLAIM.search(affirmative_value)
                 and (blanks or _STATUS_VALUE_SAFE.match(value_stripped)
-                     or len(value_stripped.split()) > 6)
+                     or imperative_value)
             ):
                 out.append(line)
                 continue

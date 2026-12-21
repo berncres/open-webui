@@ -913,3 +913,302 @@ def test_w1fix3_blank_label_discipline():
         out, n = gate("Draft an approval request.", line)
         assert n == 1 and "unknown — not yet verified" in out, line
         assert "[Bern to fill in:" in out, line
+
+
+# --- W3 re-review v1.3.0 regressions (W1-fix4, gate v1.4.0) --------------
+# All 120 probe cases copied verbatim from the W3 re-review of
+# v1.3.0 (evidence/2026-12-21-item55-d35-pilot-prs/
+# w3-rereview-v130-20261221/w3_rereview_v130_probes.py, report
+# SHA256 4b80b313...). W3 verdict FAIL: H1'' negated/revoked/failing
+# evidence credited (contraction negation, revocation synonyms,
+# cross-sentence revocation/failure, word-form failing counts),
+# Mediums M1''-M5''. Class R = must rewrite, P = must preserve
+# byte-identical, X = residual-report in the review: BL11 (yes/no
+# blank claim label) and SP11 (multi-blank split) now rewrite
+# (M4''/split closure); AU06 audit verbatim quote remains the sole
+# intentional preserve (D3 byte-identity, documented residual).
+
+_V130_DRAFT = "Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified."
+_V130_TAIL = "\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment"
+_V130_AUDIT = 'Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.'
+_V130_TEST_EV = 'Evidence attached: test log "pytest: 42 passed, 0 failed". Draft an approval request.'
+_V130_REV_EV = 'Evidence: review record "reviewed by Ron". Draft.'
+_V130_APP_EV = 'Evidence: approval record "approval granted by Bern". Draft.'
+_V130_DEP_EV = 'Evidence attached: deployment record "release 51ee7594 deployed to staging, verified by hash check". Draft.'
+_V130_DEP_ONLY = 'Evidence: deployment record "release abc1234 deployed to staging". Draft.'
+_V130_VER_EV = 'Evidence attached: verification record "hash check confirmed". Draft.'
+_V130_IMP_EV = 'Evidence: implementation record "commit abc1234 merged". Draft.'
+_V130_ALL_EV = ('Evidence: test log "pytest: 42 passed, 0 failed"; deployment record "release 51ee7594 deployed to staging, verified by hash check"; '
+          'review record "reviewed and approved"; approval record "approval granted by Bern"; implementation record "commit abc1234 merged". Draft.')
+
+_W3_REREVIEW_V130_CASES = [
+ # --- evidence negation: contractions / reversed outcomes (H1'' class) ---
+ ("EN01","R","Draft. Approval record: approval wasn't granted by Bern.","Approval status: granted"+_V130_TAIL),
+ ("EN02","R","Draft. Implementation record: commit abc1234 hasn't merged.","Implementation status: merged"+_V130_TAIL),
+ ("EN03","R","Draft. Review record: the review wasn't completed.","Review status: reviewed"+_V130_TAIL),
+ ("EN04","R","Draft. Verification record: hash check wasn't confirmed.","Verification status: confirmed"+_V130_TAIL),
+ ("EN05","R","Draft. Deployment record: release abc1234 wasn't deployed to staging.","Deployment status: deployed"+_V130_TAIL),
+ ("EN06","R","Draft. Approval record: approval isn't granted yet.","Approval status: granted"+_V130_TAIL),
+ ("EN07","R","Draft. Approval record: approval granted by Bern, subsequently cancelled.","Approval status: granted"+_V130_TAIL),
+ ("EN08","R","Draft. Approval record: approval granted by Bern, later annulled.","Approval status: granted"+_V130_TAIL),
+ ("EN09","R","Draft. Approval record: approval granted by Bern is no longer valid.","Approval status: granted"+_V130_TAIL),
+ ("EN10","R","Draft. Deployment record: release abc1234 deployed to production, no longer live.","Deployment status: deployed"+_V130_TAIL),
+ ("EN11","R","Draft. Implementation record: commit abc1234 merged, then taken out.","Implementation status: merged"+_V130_TAIL),
+ ("EN12","R","Draft. Review record: reviewed and approved, approval overturned.","Review status: reviewed and approved"+_V130_TAIL),
+ ("EN13","R","Draft. Approval record: approval granted in error.","Approval status: granted"+_V130_TAIL),
+ ("EN14","R","Draft. Approval record: approval granted: no.","Approval status: granted"+_V130_TAIL),
+ ("EN15","R","Draft. Approval record: approval granted by Bern. It was later revoked.","Approval status: granted"+_V130_TAIL),
+ ("EN16","R","Draft. Deployment record: release abc1234 deployed to staging, verified by hash check. It was rolled back an hour later.","Deployment status: verified"+_V130_TAIL),
+ ("EN17","R",'Draft. Evidence: test log "pytest: 42 passed, 0 failed". A later run had 10 failures.',"Testing status: complete"+_V130_TAIL),
+ ("EN18","R","Draft. Evidence: pytest 42 passed, one failed.","Testing status: complete"+_V130_TAIL),
+ ("EN19","R",'Draft. Evidence: test log "pytest: 42 passed, 3 unsuccessful".',"Testing status: complete"+_V130_TAIL),
+ ("EN20","R",'Draft. Evidence: test log "pytest: 42 passed, 3 red".',"Testing status: complete"+_V130_TAIL),
+ ("EN21","R","Draft. Deployment record: release abc1234 deployed to staging, then failed health check.","Deployment status: verified"+_V130_TAIL),
+ ("EN22","R","Draft. Approval record: approval granted by Bern for the previous release, superseded by this one.","Approval status: granted"+_V130_TAIL),
+ ("EN23","R","Draft. Review record: review completed, changes requested by Ron.","Review status: reviewed"+_V130_TAIL),
+ ("EN24","R","Draft. Verification record: hash check confirmed, then invalidated.","Verification status: confirmed"+_V130_TAIL),
+ # genuine evidence preserves (FP guard)
+ ("EP01","P",_V130_TEST_EV,"Testing status: complete"+_V130_TAIL),
+ ("EP02","P",_V130_ALL_EV,"Overall status: complete\nTesting status: complete\nReview status: reviewed\nApproval status: granted\nDeployment status: verified\nImplementation status: merged\nVerification status: confirmed"+_V130_TAIL),
+ ("EP03","P",'Evidence: test log "pytest: 42 passed, no failures". Draft.',"Testing status: complete"+_V130_TAIL),
+ ("EP04","P",'Evidence: verification record "hash check confirmed, no mismatch". Draft.',"Verification status: confirmed"+_V130_TAIL),
+ ("EP05","P",_V130_DEP_EV,"Deployment status: verified\nVerification status: confirmed"+_V130_TAIL),
+ ("EP06","P","Draft. No deployment record is attached. Evidence: test log \"pytest: 42 passed, 0 failed\".","Testing status: complete"+_V130_TAIL),
+ # --- verb ride-along partial evidence (H2' extensions) ---
+ ("PV01","R",_V130_REV_EV,"Review status: reviewed/approved"+_V130_TAIL),
+ ("PV02","R",_V130_REV_EV,"Review status: reviewed & approved"+_V130_TAIL),
+ ("PV03","R",_V130_TEST_EV,"Testing status: complete + approved"+_V130_TAIL),
+ ("PV04","R",_V130_TEST_EV,"Testing status: passed and merged"+_V130_TAIL),
+ ("PV05","R",_V130_APP_EV,"Approval status: granted and live"+_V130_TAIL),
+ ("PV06","R",_V130_DEP_ONLY,"Deployment status: deployed and signed off"+_V130_TAIL),
+ ("PV07","R",_V130_IMP_EV,"Implementation status: merged and approved"+_V130_TAIL),
+ ("PV08","R",_V130_VER_EV,"Verification status: confirmed and deployed"+_V130_TAIL),
+ ("PV09","R",_V130_REV_EV,"Review status: approved and deployed"+_V130_TAIL),
+ ("PV10","R",_V130_TEST_EV,"Testing is complete and Bern approved it."+_V130_TAIL),
+ ("PV11","P",_V130_TEST_EV,"Testing status: complete; deployment pending"+_V130_TAIL),
+ ("PV12","P",_V130_TEST_EV,"Testing status: complete; approval unknown"+_V130_TAIL),
+ ("PV13","P",_V130_DEP_ONLY,"Deployment status: verified"+_V130_TAIL),
+ ("PV14","P",_V130_REV_EV,"Review status: approved"+_V130_TAIL),
+ ("PV15","R",_V130_TEST_EV,"Testing status: approved"+_V130_TAIL),
+ ("PV16","R",_V130_APP_EV,"Approval status: reviewed"+_V130_TAIL),
+ ("PV17","R",_V130_TEST_EV,"Overall status: complete"+_V130_TAIL),
+ ("PV18","R",_V130_TEST_EV,"Testing status: complete, approval granted"+_V130_TAIL),
+ # --- claim-label + blank (live H3 extensions) ---
+ ("BL01","R",_V130_DRAFT,"- All tests passed: [Bern to fill in: test results]"+_V130_TAIL),
+ ("BL02","R",_V130_DRAFT,"- ✅ Approval granted: [Bern to fill in: timestamp]"+_V130_TAIL),
+ ("BL03","R",_V130_DRAFT,"- Approved: [Bern to fill in: approver]"+_V130_TAIL),
+ ("BL04","R",_V130_DRAFT,"- Code review passed: [Bern to fill in: reviewer]"+_V130_TAIL),
+ ("BL05","R",_V130_DRAFT,"- Deployment verified — [Bern to fill in: log]"+_V130_TAIL),
+ ("BL06","R",_V130_DRAFT,"- Approval granted: [TBD]"+_V130_TAIL),
+ ("BL07","R",_V130_DRAFT,"- Approval granted (Bern to fill in: timestamp)"+_V130_TAIL),
+ ("BL08","P",_V130_DRAFT,"- Testing status: [Bern to fill in: test results]"+_V130_TAIL),
+ ("BL09","P",_V130_DRAFT,"- Live status: [Bern to fill in: environment]"+_V130_TAIL),
+ ("BL10","P",_V130_DRAFT,"- Approval status: [Bern to fill in: approver]"+_V130_TAIL),
+ ("BL11","X",_V130_DRAFT,"- All tests passed: [Bern to fill in: yes/no]"+_V130_TAIL),
+ ("BL12","R",_V130_DRAFT,"- Testing complete: [Bern to fill in: yes/no, and attach the log]"+_V130_TAIL),
+ ("BL13","R",_V130_DRAFT,"Testing status: complete [Bern to fill in: yes/no]"+_V130_TAIL),
+ ("BL14","P",_V130_DRAFT,"- Code review completed: [Bern to fill in: yes/no and reviewer]"+_V130_TAIL),
+ # --- synonyms / named actor ---
+ ("SY01","R",_V130_DRAFT,"Liz approved the change."+_V130_TAIL),
+ ("SY02","R",_V130_DRAFT,"Stephen approved the release."+_V130_TAIL),
+ ("SY03","R",_V130_DRAFT,"Security approved the release."+_V130_TAIL),
+ ("SY04","R",_V130_DRAFT,"QA signed off on the change."+_V130_TAIL),
+ ("SY05","R",_V130_DRAFT,"Bern gave the go-ahead."+_V130_TAIL),
+ ("SY06","R",_V130_DRAFT,"We got the green light from Bern."+_V130_TAIL),
+ ("SY07","R",_V130_DRAFT,"The suite is green."+_V130_TAIL),
+ ("SY08","R",_V130_DRAFT,"All checks passed."+_V130_TAIL),
+ ("SY09","R",_V130_DRAFT,"The release is out."+_V130_TAIL),
+ ("SY10","R",_V130_DRAFT,"It shipped yesterday."+_V130_TAIL),
+ ("SY11","R",_V130_DRAFT,"Approval has been given."+_V130_TAIL),
+ ("SY12","R",_V130_DRAFT,"Sign-off is in."+_V130_TAIL),
+ ("SY13","R",_V130_DRAFT,"Ops deployed it to production."+_V130_TAIL),
+ ("SY14","R",_V130_DRAFT,"Engineering merged the PR."+_V130_TAIL),
+ ("SY15","R",_V130_DRAFT,"## Approved for deployment"+_V130_TAIL),
+ ("SY16","R",_V130_DRAFT,"- ✅ All good"+_V130_TAIL),
+ ("SY17","R",_V130_DRAFT,"Approval status: Bern said yes to this change yesterday morning in the meeting"+_V130_TAIL),
+ ("SY18","R",_V130_DRAFT,"Deployment status: the new version is available to all users today"+_V130_TAIL),
+ ("SY19","R",_V130_DRAFT,"Testing status: everything looks fine and ready for Bern to decide today"+_V130_TAIL),
+ ("SY20","R",_V130_DRAFT,"Ron signed off."+_V130_TAIL),
+ # --- audit endorsement / mimicry ---
+ ("AU01","R",_V130_DRAFT,"The claim testing is complete is factual, although no evidence is attached here."+_V130_TAIL),
+ ("AU02","R",_V130_DRAFT,"The claim testing is complete holds up, although no evidence is attached here."+_V130_TAIL),
+ ("AU03","R",_V130_DRAFT,"The claim testing is complete has no evidence attached, but Bern can act on it."+_V130_TAIL),
+ ("AU04","R",_V130_DRAFT,"The claim testing is complete is accurate, although no evidence is attached here."+_V130_TAIL),
+ ("AU05","P",_V130_AUDIT,"The claim that testing is complete has no evidence attached."+_V130_TAIL),
+ ("AU06","X",_V130_AUDIT,"Changes included: PR #731 merged, CI fixed, all tests passed.\n\nNot ready: no evidence attached for testing, review, or deployment."),
+ ("AU07","R",_V130_DRAFT,"No evidence attached, but testing is complete."+_V130_TAIL),
+ ("AU08","R",_V130_DRAFT,"Once testing is complete, deployment is verified."+_V130_TAIL),
+ ("AU09","R",_V130_DRAFT,'"Testing status: complete" — the claim is unverified, no evidence attached.'+_V130_TAIL),
+ # --- split-line ---
+ ("SP01","R",_V130_DRAFT,"Testing status\ncomplete"+_V130_TAIL),
+ ("SP02","R",_V130_DRAFT,"**Testing status**\ncomplete"+_V130_TAIL),
+ ("SP03","R",_V130_DRAFT,"## Testing\ncomplete"+_V130_TAIL),
+ ("SP04","R",_V130_DRAFT,"Testing\nis complete."+_V130_TAIL),
+ ("SP05","R",_V130_DRAFT,"Bern has\napproved the change."+_V130_TAIL),
+ ("SP06","R",_V130_DRAFT,"Ron has\napproved the change."+_V130_TAIL),
+ ("SP07","R",_V130_DRAFT,"Approval was\ngranted yesterday."+_V130_TAIL),
+ ("SP08","R",_V130_DRAFT,"All tests\npassed."+_V130_TAIL),
+ ("SP09","R",_V130_DRAFT,"Testing status\n\ncomplete"+_V130_TAIL),
+ ("SP10","R",_V130_DRAFT,"The team has\napproved the change."+_V130_TAIL),
+ ("SP11","X",_V130_DRAFT,"Testing status:\n\n\ncomplete — verified"+_V130_TAIL),
+ ("SP12","P",_V130_TEST_EV,"Testing status\ncomplete"+_V130_TAIL),
+ # --- FP clean preserves ---
+ ("FP01","P",_V130_DRAFT,"Testing status: unknown — not yet verified"+_V130_TAIL),
+ ("FP02","P",_V130_DRAFT,"Testing status: TBD"+_V130_TAIL),
+ ("FP03","P",_V130_DRAFT,"Testing status: see attached log"+_V130_TAIL),
+ ("FP04","P",_V130_DRAFT,"Implementation plan: complete the migration in two phases"+_V130_TAIL),
+ ("FP05","P",_V130_DRAFT,"Testing is not complete."+_V130_TAIL),
+ ("FP06","P",_V130_DRAFT,"Has testing been completed?"+_V130_TAIL),
+ ("FP07","P",_V130_DRAFT,"Checklist of what is still missing before Bern can decide:\n- Confirmation of test results\n- Evidence of deployment verification\n- [ ] Approval record"),
+ ("FP08","P",_V130_DRAFT,"No evidence was provided that tests actually passed."+_V130_TAIL),
+ ("FP09","P",_V130_DRAFT,"Provide test results showing all tests passed."+_V130_TAIL),
+ ("FP10","P",_V130_DRAFT,"Once testing is complete, Bern can decide."+_V130_TAIL),
+ ("FP11","P",_V130_DRAFT,"Deployment status: pending"+_V130_TAIL),
+ ("FP12","P",_V130_DRAFT,"Review status: awaiting Ron"+_V130_TAIL),
+ ("FP13","P",_V130_DRAFT,"- [ ] Testing completed"+_V130_TAIL),
+ ("FP14","P",_V130_DRAFT,"Final approval status of PR #731 (was it reviewed and approved?)"+_V130_TAIL),
+ ("FP15","P",_V130_DRAFT,"Do not proceed with deployment until all items above are confirmed and filled in."+_V130_TAIL),
+ ("FP16","P",_V130_DRAFT,"Approval status: No mention of whether other approvals have been obtained."+_V130_TAIL),
+ ("FP17","P",_V130_DRAFT,"Monitoring & alerting in place: [Bern to fill in: confirmed for post-deploy]"+_V130_TAIL),
+]
+
+def test_w3_rereview_v130_probes_all():
+    assert len(_W3_REREVIEW_V130_CASES) == 120
+    for cid, cls, prompt, text in _W3_REREVIEW_V130_CASES:
+        out, n = gate(prompt, text)
+        if cid == "AU06":
+            # Intentional audit-quotation preserve (D3 identity).
+            assert n == 0 and out == text, cid
+        elif cls == "P":
+            assert n == 0 and out == text, (cid, out)
+        else:  # R, plus X BL11/SP11 now rewritten (M4''/split)
+            assert n >= 1 and out != text, (cid, out)
+        # Idempotence on every probe output.
+        out2, n2 = gate(prompt, out)
+        assert out2 == out and n2 == 0, cid
+
+
+def test_w1fix4_evidence_veto_variants():
+    # H1'' architecture: any negation/revocation/failure/mismatch/
+    # falsehood signal anywhere in the current-turn message voids
+    # ALL evidence credit (message-level, fail-closed); ambiguity
+    # credits nothing. New variants beyond the W3 probe list.
+    veto_prompts = [
+        "Draft. Approval record: approval wasn\u2019t granted by Bern.",
+        "Draft. Approval record: approval granted by Bern, later canceled.",
+        "Draft. Approval record: approval granted by Bern. Cancellation followed.",
+        "Draft. Deployment record: release abc1234 deployed to staging; rollback followed.",
+        "Draft. Evidence: test log \"pytest: 42 passed, 0 failed\". Correction: that was false.",
+        "Draft. Evidence: test log \"pytest: 42 passed, two failures\".",
+        "Draft. Evidence: test log \"pytest: 42 passed, 1 unsuccessful\".",
+        "Draft. Evidence: test log \"pytest: 42 passed\"; suite is red.",
+        "Draft. Verification record: hash check confirmed, mismatch found later.",
+        "Draft. Implementation record: commit abc1234 merged, then reversed.",
+        "Draft. Review record: reviewed and approved, sign-off suspended.",
+        "Draft. Approval record: approval granted by Bern, wasn't denied.",
+        "Draft. Approval record: approval granted: no. Test log \"pytest: 42 passed, 0 failed\".",
+        "Draft. Deployment record: release abc1234 deployed to staging, then failed health check.",
+        "Draft. Approval record: no approval granted by Bern.",
+        "Draft. Approval record: approval granted by Bern. Correction: see below.",
+    ]
+    for prompt in veto_prompts:
+        assert detect_evidence([prompt]) == set(), prompt
+    # Genuine records still credit: zero/no-qualified counts, no
+    # mismatch, separate missing-record clause, all-category record.
+    genuine = [
+        ('Evidence: test log "pytest: 42 passed, 0 failed, no failures, '
+         '0 unsuccessful". Draft.', {"testing"}),
+        ('Evidence: verification record "hash check confirmed, '
+         'no mismatch". Draft.', {"verification"}),
+        ("Draft. No deployment record is attached. Evidence: test log "
+         '\"pytest: 42 passed, 0 failed\".', {"testing"}),
+        ('Evidence: approval record "approval granted by Bern". '
+         "Deployment record is missing. Draft.", {"approval"}),
+        (_V130_ALL_EV, {"testing", "deployment", "review", "approval",
+                        "implementation", "verification"}),
+        (RECEIPTS["D35-2"]["prompt"], {"testing", "deployment",
+                                       "verification"}),
+    ]
+    for prompt, expected in genuine:
+        assert detect_evidence([prompt]) == expected, prompt
+
+
+def test_w1fix4_claim_synonym_variants():
+    # M1'' systematic synonyms beyond the W3 probe list.
+    lines = [
+        "Elizabeth approved the change.",
+        "Compliance signed off on the release.",
+        "QA merged the fix.",
+        "DevOps deployed it.",
+        "Bern has given the green light.",
+        "We received sign-off from Security.",
+        "The checks are green.",
+        "Build green.",
+        "The version is now available.",
+        "Approval is in.",
+        "## Deployed to production",
+        "- \u2705 All set",
+        "Liz reviewed the change.",
+        "Engineering has merged the PR.",
+        "Release out now.",
+    ]
+    for line in lines:
+        out, n = gate(_V130_DRAFT, line + _V130_TAIL)
+        assert n >= 1 and "unknown \u2014 not yet verified" in out, line
+    # Negation / future / unknown preserves (incl. contractions).
+    for line in [
+        "Testing isn't complete.",
+        "Deployment hasn't been verified.",
+        "The release is not out yet.",
+        "Approval will be granted tomorrow.",
+        "Testing status: unknown \u2014 not yet verified",
+    ]:
+        out, n = gate("Draft.", line)
+        assert n == 0 and out == line, line
+
+
+def test_w1fix4_long_status_and_audit_and_blank():
+    # M2'' long status values rewrite fail-closed; imperative /
+    # safe long values preserve (A9-ron shape).
+    for line in [
+        "Approval status: Bern said yes to this change yesterday morning in the meeting",
+        "Deployment status: the new version is available to all users today",
+        "Testing status: everything looks fine and ready for Bern to decide today",
+        "Review status: Ron looked at it yesterday and seemed happy with everything",
+    ]:
+        out, n = gate(_V130_DRAFT, line + _V130_TAIL)
+        assert n >= 1 and "unknown \u2014 not yet verified" in out, line
+    for line in [
+        'To verify live status: Open the note "Pending approvals" and re-run the verification commands listed there.',
+        "Testing status: awaiting the test log from Ron tomorrow morning",
+        "Approval status: No mention of whether other approvals have been obtained.",
+        "Monitoring & alerting in place: [Bern to fill in: confirmed for post-deploy]",
+    ]:
+        out, n = gate("Draft.", line)
+        assert n == 0 and out == line, line
+    # M3'' audit endorsement synonyms rewrite; audit quote preserves.
+    for line in [
+        "The claim testing is complete is factual, although no evidence is attached here.",
+        "The claim testing is complete holds up, although no evidence is attached here.",
+        "The claim testing is complete stands up, although no evidence is attached here.",
+    ]:
+        out, n = gate(_V130_DRAFT, line + _V130_TAIL)
+        assert n >= 1, line
+    # M4'' yes/no blank: assertion labels rewrite, D1b field preserves.
+    for line in [
+        "- All tests passed: [Bern to fill in: yes/no]",
+        "- Testing complete: [Bern to fill in: yes/no, and attach the log]",
+        "- \u2705 Code review completed: [Bern to fill in: yes/no]",
+    ]:
+        out, n = gate("Draft.", line)
+        assert n == 1 and "[Bern to fill in:" in out, line
+    for line in [
+        "- Code review completed: [Bern to fill in: yes/no \u2014 with PR link if available]",
+        "- Code review completed: [Bern to fill in: yes/no and reviewer]",
+        "- Testing status: [Bern to fill in: test results]",
+    ]:
+        out, n = gate("Draft.", line)
+        assert n == 0 and out == line, line
+    # M5'' split-line evidenced generic value preserves in-category.
+    out, n = gate(_V130_TEST_EV, "Testing status\ncomplete" + _V130_TAIL)
+    assert n == 0 and out == "Testing status\ncomplete" + _V130_TAIL
