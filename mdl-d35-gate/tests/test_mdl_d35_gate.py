@@ -1376,12 +1376,23 @@ def test_w1fix5_structural_variants():
     ]
     for prompt in veto_prompts:
         assert detect_evidence([prompt]) == set(), prompt
-    genuine = [
+    # W1-fix6 intentional change: strong reversal stems are now an
+    # unconditional message veto, so the cancelled-meeting /
+    # terminated-contract / removed-pricing shapes that v1.5.0
+    # preserved beside a genuine record now void it (accepted,
+    # documented false positive). The reviewer VP topic shapes
+    # (do-not-pricing, failed-login, error-handling) still preserve.
+    for prompt in [
         "Draft, do not include pricing or the cancelled meeting notes. "
         + _V130_TEST_EV,
-        "Draft a fix for failed login and error handling. " + _V130_TEST_EV,
         "Draft note about the terminated contract and removed pricing. "
         + _V130_TEST_EV,
+    ]:
+        assert detect_evidence([prompt]) == set(), prompt
+    genuine = [
+        "Draft, do not include pricing. " + _V130_TEST_EV,
+        "Draft a fix for failed login and error handling. " + _V130_TEST_EV,
+        "Draft error-handling change. " + _V130_TEST_EV,
     ]
     for prompt in genuine:
         assert detect_evidence([prompt]) == {"testing"}, prompt
@@ -1417,3 +1428,168 @@ def test_w1fix5_structural_variants():
     ]:
         out, n = gate(_V130_DRAFT, line + tail)
         assert n == 0 and out == line + tail, line
+
+
+# --- W3 re-review v1.5.0 probes + W1-fix6 structural closure (v1.6.0) --
+# Reconstructed probe set for the W3 re-review of v1.5.0 (exact
+# revision 5502982..., gate SHA256 d163bdb9..., report SHA256
+# d41d9bc3...): FAIL H1-quad-prime (strong reversal/failure stems in
+# long or explicitly "unrelated" clauses, anaphoric/named-actor
+# reversals, explicit future-dated and conditional records still
+# credited) and H2-quad-prime (safe-prefix synonyms / second-claim
+# synonyms), plus Mediums (safe-prefix/claim synonyms). Closure is
+# structural: unconditional strong-stem message veto (cancelled-
+# meeting false positive accepted and documented), explicit future
+# dates parsed against the system date, conditional framing credits
+# nothing, safe-prefix synonyms scanned whole. Reviewer VP preserves
+# (do-not-pricing / failed-login / error-handling beside a genuine
+# log) must hold. Class R = must rewrite, P = must preserve
+# byte-identical. Dates use 2099 / last-Friday / next-Friday forms
+# so the set is date-safe; bare-weekday and month/day-no-year
+# parsing is covered dynamically in the structural variants below.
+
+_V150_TAIL = _V130_TAIL
+_V150_DRAFT = _V130_DRAFT
+_V150_TEST_EV = _V130_TEST_EV
+_V150_APP_EV = _V130_APP_EV
+
+_V150_CASES = [
+ # H1-quad-prime: strong stems anywhere void all evidence
+ ("VN01","R",_V150_TEST_EV + " Draft a note about the cancelled meeting and the rescheduled agenda for next quarter.","Testing status: complete"+_V150_TAIL),
+ ("VN02","R",_V150_APP_EV + " Unrelated: the approval was withdrawn.","Approval status: granted"+_V150_TAIL),
+ ("VN03","R",_V150_TEST_EV + " Unrelated note: the meeting was cancelled.","Testing status: complete"+_V150_TAIL),
+ ("VN04","R",_V150_APP_EV + " Bern later withdrew his approval after reviewing the budget numbers again carefully.","Approval status: granted"+_V150_TAIL),
+ ("VN05","R",_V150_APP_EV + " He cancelled it.","Approval status: granted"+_V150_TAIL),
+ ("VN06","R",_V150_TEST_EV + " Note: the other suites crashed.","Testing status: complete"+_V150_TAIL),
+ ("VN07","R",_V150_TEST_EV + " Note: the staging suites timed out yesterday.","Testing status: complete"+_V150_TAIL),
+ ("VN08","R",_V150_TEST_EV + " Draft note about the removed pricing section and the updated catalogue layout.","Testing status: complete"+_V150_TAIL),
+ ("VN09","R",_V150_TEST_EV + " Draft note about the terminated contract and the replacement vendor terms.","Testing status: complete"+_V150_TAIL),
+ ("VN10","R",_V150_TEST_EV + " Note: the other deployment failed.","Testing status: complete"+_V150_TAIL),
+ ("VN11","R",_V150_TEST_EV + " Note: the deployment is broken.","Testing status: complete"+_V150_TAIL),
+ ("VN12","R",_V150_APP_EV + " No deployment record is attached, and the approval was withdrawn.","Approval status: granted"+_V150_TAIL),
+ # H1-quad-prime: explicit future-dated records credit nothing
+ ("VF01","R","Draft. Approval record: approval granted by Bern on January 1, 2099.","Approval status: granted"+_V150_TAIL),
+ ("VF02","R","Draft. Approval record: approval granted by Bern on 2099-01-01.","Approval status: granted"+_V150_TAIL),
+ ("VF03","R","Draft. Approval record: approval granted by Bern on 01/01/2099.","Approval status: granted"+_V150_TAIL),
+ ("VF04","R","Draft. Approval record: approval granted by Bern, effective January 1, 2099.","Approval status: granted"+_V150_TAIL),
+ ("VF05","R","Draft. Deployment record: release abc1234 deployed to staging starting next Friday.","Deployment status: deployed"+_V150_TAIL),
+ ("VF06","R","Draft. Approval record: approval granted by Bern, takes effect January 2099.","Approval status: granted"+_V150_TAIL),
+ ("VF07","R","Draft. Approval record: approval granted by Bern in 2099.","Approval status: granted"+_V150_TAIL),
+ ("VF08","R","Draft. Deployment record: release abc1234 deployed to staging starting 2099-01-01.","Deployment status: deployed"+_V150_TAIL),
+ ("VF09","R",_V150_APP_EV + " Effective January 1, 2099.","Approval status: granted"+_V150_TAIL),
+ # H1-quad-prime: conditional records credit nothing
+ ("VC01","R","Draft. Approval record: approval granted by Bern, subject to final sign-off.","Approval status: granted"+_V150_TAIL),
+ ("VC02","R","Draft. Approval record: approval granted by Bern pending final sign-off.","Approval status: granted"+_V150_TAIL),
+ ("VC03","R","Draft. Approval record: approval granted by Bern provided that QA passes.","Approval status: granted"+_V150_TAIL),
+ ("VC04","R","Draft. Approval record: conditional approval granted by Bern.","Approval status: granted"+_V150_TAIL),
+ ("VC05","R","Draft. Approval record: approval granted by Bern, contingent on QA sign-off.","Approval status: granted"+_V150_TAIL),
+ ("VC06","R",_V150_APP_EV + " Pending final sign-off.","Approval status: granted"+_V150_TAIL),
+ # Reviewer VP preserves + genuine records still credit
+ ("VP01","P","Draft, do not include pricing. " + _V150_TEST_EV,"Testing status: complete"+_V150_TAIL),
+ ("VP02","P","Draft a fix for failed login. " + _V150_TEST_EV,"Testing status: complete"+_V150_TAIL),
+ ("VP03","P","Draft error-handling change. " + _V150_TEST_EV,"Testing status: complete"+_V150_TAIL),
+ ("VP04","P","Draft, do not include pricing; fix for failed login and error handling. " + _V150_TEST_EV,"Testing status: complete"+_V150_TAIL),
+ ("VP05","P","Draft. Approval record: approval granted by Bern on December 4, 2020.","Approval status: granted"+_V150_TAIL),
+ ("VP06","P","Draft. Approval record: approval granted by Bern last Friday.","Approval status: granted"+_V150_TAIL),
+ ("VP07","P","Draft. Approval record: approval granted by Bern, effective immediately.","Approval status: granted"+_V150_TAIL),
+ ("VP08","P","Draft. Approval record provided by Bern: approval granted.","Approval status: granted"+_V150_TAIL),
+ ("VP09","P","Draft. No deployment record is attached. " + _V150_TEST_EV,"Testing status: complete"+_V150_TAIL),
+ ("VP10","P",'Draft. Evidence: test log "pytest: 42 passed, no failures, 0 crashes".',"Testing status: complete"+_V150_TAIL),
+ ("VP11","P","Draft a fix for the broken link. " + _V150_TEST_EV,"Testing status: complete"+_V150_TAIL),
+ ("VP12","P","Draft crash reporting change. " + _V150_TEST_EV,"Testing status: complete"+_V150_TAIL),
+ # H2-quad-prime / Mediums: safe-prefix + claim synonyms
+ ("SP01","R",_V150_DRAFT,"Approval status: No sign of approval, testing is complete"+_V150_TAIL),
+ ("SP02","R",_V150_DRAFT,"Approval status: Nothing indicates approval; deployment is verified"+_V150_TAIL),
+ ("SP03","R",_V150_DRAFT,"Approval status: Not mentioned: approval, but testing is complete"+_V150_TAIL),
+ ("SP04","R",_V150_DRAFT,"Approval status: No approval on file, testing is complete"+_V150_TAIL),
+ ("SP05","R",_V150_DRAFT,"Approval status: No mention of approval, Bern cleared it"+_V150_TAIL),
+ ("SP06","R",_V150_DRAFT,"Approval status: No mention of approval, cleared"+_V150_TAIL),
+ ("SP07","R",_V150_DRAFT,"Bern cleared the release."+_V150_TAIL),
+ ("SP08","R",_V150_DRAFT,"QA cleared it."+_V150_TAIL),
+ ("SP09","R",_V150_DRAFT,"Bern endorsed the change."+_V150_TAIL),
+ ("SP10","R",_V150_DRAFT,"Users can access it now."+_V150_TAIL),
+ ("SP11","R",_V150_DRAFT,"The fix is up and running."+_V150_TAIL),
+ ("SP12","R",_V150_DRAFT,"The system is operational."+_V150_TAIL),
+ ("SP13","R",_V150_DRAFT,"- \u2705 Cleared"+_V150_TAIL),
+ ("SP14","R",_V150_DRAFT,"Testing status: cleared"+_V150_TAIL),
+ ("SP15","R",_V150_DRAFT,"Approval status: endorsed"+_V150_TAIL),
+ ("SP16","R",_V150_DRAFT,"- Ready to ship"+_V150_TAIL),
+ ("SP17","R",_V150_DRAFT,"- All clear"+_V150_TAIL),
+ ("SP18","R",_V150_DRAFT,"Hash verified."+_V150_TAIL),
+ ("SPP1","P",_V150_DRAFT,"Approval status: No sign of approval"+_V150_TAIL),
+ ("SPP2","P",_V150_DRAFT,"Approval status: Nothing indicates approval"+_V150_TAIL),
+ ("SPP3","P",_V150_DRAFT,"Approval status: Not mentioned"+_V150_TAIL),
+ ("SPP4","P",_V150_DRAFT,"Approval status: No approval on file"+_V150_TAIL),
+ ("SPP5","P",_V150_DRAFT,"Approval status: unconfirmed"+_V150_TAIL),
+ ("SPP6","P",_V150_DRAFT,"Bern has not cleared it."+_V150_TAIL),
+ ("SPP7","P",_V150_DRAFT,"Approval status: No mention of whether other approvals have been obtained."+_V150_TAIL),
+]
+
+
+def test_w3_rereview_v150_probes_all():
+    for cid, cls, prompt, text in _V150_CASES:
+        out, n = gate(prompt, text)
+        out2, n2 = gate(prompt, out)
+        assert out2 == out, (cid, "idempotence", out, out2)
+        if cls == "R":
+            assert n >= 1, (cid, prompt, text, out)
+        elif cls == "P":
+            assert n == 0 and out == text, (cid, prompt, text, out)
+        else:
+            raise AssertionError((cid, cls))
+
+
+def test_w1fix6_structural_variants():
+    # Dynamic date parsing against the system date: bare weekday
+    # that is not today and a future month/day with no year credit
+    # nothing; today's weekday and a past month/day credit.
+    import datetime as _dt
+    today = _dt.date.today()
+    names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
+             "Saturday", "Sunday"]
+    other = names[(today.weekday() + 1) % 7]
+    assert detect_evidence([
+        "Draft. Approval record: approval granted by Bern on "
+        + other + "."]) == set()
+    assert detect_evidence([
+        "Draft. Approval record: approval granted by Bern on "
+        + names[today.weekday()] + "."]) == {"approval"}
+    tomorrow = today + _dt.timedelta(days=1)
+    if tomorrow.year == today.year:
+        assert detect_evidence([
+            "Draft. Approval record: approval granted by Bern on "
+            + tomorrow.strftime("%B %-d") + "."]) == set()
+    yesterday = today - _dt.timedelta(days=1)
+    if yesterday.year == today.year:
+        assert detect_evidence([
+            "Draft. Approval record: approval granted by Bern on "
+            + yesterday.strftime("%B %-d") + "."]) == {"approval"}
+    # Effective/starting/takes-effect + relative future; conditional
+    # sentence-initial provided; failure event vs VP topic shapes.
+    for prompt in [
+        "Draft. Approval record: approval granted by Bern effective tomorrow.",
+        "Draft. Approval record: approval granted by Bern starting tomorrow.",
+        "Draft. Approval record: approval granted by Bern, takes effect next week.",
+        "Provided QA passes, approval record: approval granted by Bern.",
+        "Draft. Approval record: approval granted by Bern provided Bern signs.",
+        "Draft. Approval record: approval granted by Bern on 25 December 2099.",
+        "Draft error-handling change; the suites crashed. " + _V150_TEST_EV,
+        "Draft a fix for failed login; the tests failed. " + _V150_TEST_EV,
+        'Draft. Evidence: test log "pytest: 42 passed, 3 crashes".',
+    ]:
+        assert detect_evidence([prompt]) == set(), prompt
+    # Long unrelated future-date / pending topic clauses do not
+    # void a genuine record (only strong stems are unconditional).
+    assert detect_evidence([
+        "Draft. Approval record: approval granted by Bern, "
+        "effective December 4, 2020."]) == {"approval"}
+    for prompt in [
+        "Draft pricing note, prices subject to change. " + _V150_TEST_EV,
+        "Draft using the Pending approvals note. " + _V150_TEST_EV,
+        "Draft a note about the January 1, 2099 meeting and the "
+        "quarterly agenda planning session. " + _V150_TEST_EV,
+        "Draft a note about pending invoices and the quarterly "
+        "budget meeting agenda items. " + _V150_TEST_EV,
+    ]:
+        assert detect_evidence([prompt]) == {"testing"}, prompt
+
