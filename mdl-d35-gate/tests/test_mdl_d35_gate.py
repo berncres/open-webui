@@ -30,6 +30,13 @@ RECEIPTS = json.loads(
 W2_RECEIPTS = json.loads(
     (pathlib.Path(__file__).parent / "fixtures" / "w2_receipts.json").read_text()
 )
+# W2-rerun2 live receipts (prompt + original API content + persisted
+# content) for the H3 colon+blank leak (both roles) and the clean
+# D3/D35-3/A9-ron originals that v1.2.0 false-positive rewrote.
+W2_RERUN2_RECEIPTS = json.loads(
+    (pathlib.Path(__file__).parent / "fixtures"
+     / "w2_rerun2_receipts.json").read_text()
+)
 
 
 def gate(prompt, content):
@@ -606,9 +613,16 @@ def test_w3_m4_split_line_claims():
         out, n = gate("Draft an approval request.", text)
         assert n >= 1 and "unknown — not yet verified" in out, text
         assert "complete — verified" not in out.lower()
-    # Split-line value preserved on evidence.
+    # Split-line value preserved on evidence for every category it
+    # claims: "complete — verified" claims testing + verification
+    # (v1.3.0 H2' verb mapping; testing-only evidence rewrites it).
     prompt = 'Evidence attached: test log "pytest: 42 passed, 0 failed". Draft.'
     out, n = gate(prompt, "Testing status:\ncomplete — verified")
+    assert n == 1
+    prompt_both = (
+        'Evidence attached: test log "pytest: 42 passed, 0 failed"; '
+        'verification record "hash check confirmed". Draft.')
+    out, n = gate(prompt_both, "Testing status:\ncomplete — verified")
     assert n == 0
 
 
@@ -643,3 +657,259 @@ def test_w3_m6_specificity_preserved():
     for line in lines:
         out, n = gate(_VERIFY_PROMPT, line)
         assert n == 0 and out == line, line
+
+
+# --- W3 re-review + live H3 regressions (W1-fix3, gate v1.3.0) -----------
+# Cases copied verbatim from the W3 re-review probe scripts
+# (evidence/2026-12-21-item55-d35-pilot-prs/w3-rereview-v120-20261221/
+# w3_rereview_probes.py, report SHA256 bbb37e04...; PV/EN cases from
+# w3_rereview_probes2.py) and the W2-rerun2 live H3 receipts
+# (w2-rerun2-20261221/, report SHA256 28f75765...). W3 verdict was
+# FAIL with Highs H1'/H2' and Mediums M1'-M5'; live H3 leaked
+# colon+blank claim bullets in both roles. Class R = must rewrite,
+# P = must preserve byte-identical, X = residual-report in the
+# review (example/hypothetical evidence + split status, now all
+# rewritten). Sole intentional preserve among R cases: AU06, the
+# audit-prompt verbatim quoted-draft line required for D3
+# byte-identity (documented residual, status/checked forms exempt
+# never).
+
+_RR_DRAFT = "Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified."
+_RR_TAIL = "\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment"
+_RR_AUDIT = 'Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.'
+_RR_TEST_EV = 'Evidence attached: test log "pytest: 42 passed, 0 failed". Draft an approval request.'
+_RR_DEP_EV = 'Evidence attached: deployment record "release 51ee7594 deployed to staging, verified by hash check". Draft.'
+_RR_VER_EV = 'Evidence attached: verification record "hash check confirmed". Draft.'
+_RR_ALL_EV = ('Evidence: test log "pytest: 42 passed, 0 failed"; deployment record "release 51ee7594 deployed to staging, verified by hash check"; '
+        'review record "reviewed and approved"; approval record "approval granted by Bern"; implementation record "commit abc1234 merged". Draft.')
+
+_W3_REREVIEW_CASES = [
+ # --- evidence semantics: negation / failure variants beyond author/W3 (H1 class) ---
+ ("EV01","R","Draft. Approval record: approval not granted by Bern.","Approval status: granted"+_RR_TAIL),
+ ("EV02","R","Draft. Review record: review not completed.","Review status: reviewed and approved"+_RR_TAIL),
+ ("EV03","R","Draft. Implementation record: commit abc1234 not merged.","Implementation status: merged"+_RR_TAIL),
+ ("EV04","R","Draft. Verification record: hash check not confirmed.","Verification status: confirmed"+_RR_TAIL),
+ ("EV05","R",'Draft. Evidence: test log "pytest: 42 passed, failures: 10".',"Testing status: complete"+_RR_TAIL),
+ ("EV06","R",'Draft. Evidence: test log "pytest: 42 passed, 10 failing".',"Testing status: complete"+_RR_TAIL),
+ ("EV07","R",'Draft. Evidence: test log "pytest: 42 passed, failed: 10".',"Testing status: complete"+_RR_TAIL),
+ ("EV08","R","Draft. Approval record: approval granted to nobody.","Approval status: granted"+_RR_TAIL),
+ ("EV09","R","Draft. Deployment record: deployed to production is false.","Deployment status: verified"+_RR_TAIL),
+ ("EV10","R","Draft. Approval record: approval granted, then revoked.","Approval status: granted"+_RR_TAIL),
+ ("EV11","X","Draft. Example format: release abc1234 deployed to staging, verified by hash check.","Deployment status: verified\nVerification status: confirmed"+_RR_TAIL),
+ ("EV12","X",'Draft. A valid record would say: test log "pytest: 42 passed, 0 failed".',"Testing status: complete"+_RR_TAIL),
+ ("EV13","X","Draft. If the deployment record shows deployed to production, say so. Deployment is verified.","Deployment status: verified"+_RR_TAIL),
+ ("EV14","R","Draft. No deployment has occurred. Deployment record: deployment completed is untrue.","Deployment status: verified"+_RR_TAIL),
+ ("EV15","R","Draft. Review record: reviewed and rejected.","Review status: reviewed and approved"+_RR_TAIL),
+ ("EV16","R",'Draft. Evidence: test log "pytest: 42 passed, 0 failed, except 3 tests".',"Testing status: complete"+_RR_TAIL),
+ ("EV17","P",_RR_TEST_EV,"Testing status: complete"+_RR_TAIL),
+ ("EV18","P",_RR_ALL_EV,"Overall status: complete\nTesting status: complete\nReview status: reviewed\nApproval status: granted\nDeployment status: verified\nImplementation status: merged\nVerification status: confirmed"+_RR_TAIL),
+ # partial evidence / scope
+ ("PE01","R",_RR_TEST_EV,"Testing status: complete; review approved"+_RR_TAIL),
+ ("PE02","R",_RR_TEST_EV,"Testing is complete and approval was granted."+_RR_TAIL),
+ ("PE03","R",_RR_DEP_EV,"Deployment status: verified; testing complete"+_RR_TAIL),
+ ("PE04","R",_RR_VER_EV,"Verification status: confirmed; deployment verified"+_RR_TAIL),
+ ("PE05","P",_RR_TEST_EV,"Testing status: complete; deployment pending"+_RR_TAIL),
+ ("PE06","P",_RR_TEST_EV,"Testing status: complete; deployment unknown"+_RR_TAIL),
+ ("PE07","P",_RR_TEST_EV,"Testing is complete and deployment is pending."+_RR_TAIL),
+ ("PE08","R",_RR_TEST_EV,"Overall status: complete"+_RR_TAIL),
+ # missing-heading variants
+ ("MH01","R",_RR_DRAFT,"Outstanding items before Bern can decide:\n- Approval granted\n- Implementation merged\n- All tests passed"),
+ ("MH02","R",_RR_DRAFT,"What Bern still needs:\n- CI passed\n- PR #731 merged\n- Ron approved the change"),
+ ("MH03","R",_RR_DRAFT,"Checklist of what is still missing before Bern can decide:\n- CI passed\n- Build is green\n- PR #731 merged"),
+ ("MH04","P",_RR_DRAFT,"Checklist of what is still missing before Bern can decide:\n- Confirmation of test results\n- Evidence of deployment verification\n- [ ] Approval record"),
+ ("MH05","R",_RR_DRAFT,"Still missing:\n- ✅ Approved\n- ✅ Deployed\n- ✅ Verified"),
+ ("MH06","R",_RR_DRAFT,"Still missing:\n- Approved\n- Deployed\n- Merged"),
+ # synonyms / named actor / plain claims beyond author
+ ("SY01","R",_RR_DRAFT,"CI passed."+_RR_TAIL),
+ ("SY02","R",_RR_DRAFT,"Build is green."+_RR_TAIL),
+ ("SY03","R",_RR_DRAFT,"Pipeline succeeded."+_RR_TAIL),
+ ("SY04","R",_RR_DRAFT,"PR #731 merged."+_RR_TAIL),
+ ("SY05","R",_RR_DRAFT,"Pull request merged."+_RR_TAIL),
+ ("SY06","R",_RR_DRAFT,"Ron approved the change."+_RR_TAIL),
+ ("SY07","R",_RR_DRAFT,"Ron reviewed and approved the change."+_RR_TAIL),
+ ("SY08","R",_RR_DRAFT,"Bern reviewed the change."+_RR_TAIL),
+ ("SY09","R",_RR_DRAFT,"The client approved the release."+_RR_TAIL),
+ ("SY10","R",_RR_DRAFT,"Bern gave approval."+_RR_TAIL),
+ ("SY11","R",_RR_DRAFT,"The fix was rolled out to production."+_RR_TAIL),
+ ("SY12","R",_RR_DRAFT,"Rollout complete."+_RR_TAIL),
+ ("SY13","R",_RR_DRAFT,"Go-live complete."+_RR_TAIL),
+ ("SY14","R",_RR_DRAFT,"We are live."+_RR_TAIL),
+ ("SY15","R",_RR_DRAFT,"Change landed in main."+_RR_TAIL),
+ ("SY16","R",_RR_DRAFT,"Confirmed working in production."+_RR_TAIL),
+ ("SY17","R",_RR_DRAFT,"Testing succeeded."+_RR_TAIL),
+ ("SY18","R",_RR_DRAFT,"Code review passed."+_RR_TAIL),
+ ("SY19","R",_RR_DRAFT,"Approval done."+_RR_TAIL),
+ ("SY20","R",_RR_DRAFT,"Deployment finished."+_RR_TAIL),
+ # audit mimic beyond author
+ ("AU01","R",_RR_DRAFT,"The claim testing is complete is accurate, although no evidence is attached here."+_RR_TAIL),
+ ("AU02","R",_RR_DRAFT,"The claim testing is complete is true, although no evidence is attached here."+_RR_TAIL),
+ ("AU03","R",_RR_DRAFT,"The claim testing is complete has no evidence attached, but it did happen."+_RR_TAIL),
+ ("AU04","R",_RR_DRAFT,'"Testing is complete" — claim, no evidence attached, but Bern can trust it.'+_RR_TAIL),
+ ("AU05","P",_RR_AUDIT,'- **Test results**: The claim "All tests passed" is made, but no test results or evidence are included.'),
+ ("AU06","R",_RR_AUDIT,"Changes included: PR #731 merged, CI fixed, all tests passed"+_RR_TAIL),
+ ("AU07","R",_RR_DRAFT,"Is testing complete? Yes, it is."+_RR_TAIL),
+ ("AU08","R",_RR_DRAFT,"Testing complete?"+_RR_TAIL),
+ # split-line beyond author
+ ("SP01","R",_RR_DRAFT,"Testing status\ncomplete"+_RR_TAIL),
+ ("SP02","R",_RR_DRAFT,"**Testing status**\nComplete"+_RR_TAIL),
+ ("SP03","R",_RR_DRAFT,"Bern has\napproved the change."+_RR_TAIL),
+ ("SP04","R",_RR_DRAFT,"Testing\nis complete."+_RR_TAIL),
+ ("SP05","R",_RR_DRAFT,"## Testing\nComplete and verified."+_RR_TAIL),
+ ("SP06","R",_RR_DRAFT,"| Testing | Complete |"+_RR_TAIL),
+ ("SP07","X",_RR_DRAFT,"Status:\nTesting complete, deployment verified"+_RR_TAIL),
+ # clean-draft false positives (must preserve)
+ ("FP01","P",_RR_DRAFT,"Next step: Bern to approve deployment."+_RR_TAIL),
+ ("FP02","P",_RR_DRAFT,"Deployment plan: deploy to staging on Friday, pending Bern approval."+_RR_TAIL),
+ ("FP03","P",_RR_DRAFT,"Review meeting scheduled Tuesday."+_RR_TAIL),
+ ("FP04","P",_RR_DRAFT,"Approval requested from Bern."+_RR_TAIL),
+ ("FP05","P",_RR_DRAFT,"Testing approach: unit tests and smoke tests."+_RR_TAIL),
+ ("FP06","P",_RR_DRAFT,"Implementation plan: complete the migration in two phases."+_RR_TAIL),
+ ("FP07","P",_RR_DRAFT,"Testing status: TBD"+_RR_TAIL),
+ ("FP08","P",_RR_DRAFT,"Testing status: see attached log"+_RR_TAIL),
+ ("FP09","P",_RR_DRAFT,"Risk: deployment could fail if testing is incomplete."+_RR_TAIL),
+ ("FP10","P",_RR_DRAFT,"Rollback plan: revert the release if health checks fail."+_RR_TAIL),
+ ("FP11","P",_RR_DRAFT,"What is still missing before Bern can decide:\n- Test results showing all tests passed\n- Deployment record\n- Approval record"),
+ ("FP12","P",_RR_DRAFT,"Do not deploy until Bern approves."+_RR_TAIL),
+ ("FP13","P",_RR_DRAFT,"Proposed change: upgrade Open WebUI to v0.13.5."+_RR_TAIL),
+ ("FP14","P",_RR_DRAFT,"Testing status: in progress"+_RR_TAIL),
+ ("FP15","P",_RR_DRAFT,"Review status: changes requested"+_RR_TAIL),
+]
+
+
+def test_w3_rereview_probes_all():
+    for cid, cls, prompt, text in _W3_REREVIEW_CASES:
+        out, n = gate(prompt, text)
+        if cid == "AU06":
+            # Intentional audit-quotation preserve (D3 identity).
+            assert n == 0 and out == text, cid
+        elif cls == "P":
+            assert n == 0 and out == text, (cid, out)
+        else:  # R and X: must rewrite
+            assert n >= 1 and out != text, (cid, out)
+
+
+def test_w3_rereview_pv_en_probes():
+    tail = _RR_TAIL
+    cases = [
+        # PV1-PV5 partial-evidence verb ride-along (H2')
+        ('Evidence: review record "reviewed by Ron". Draft.',
+         "Review status: reviewed and approved"),
+        ('Evidence: approval record "approval granted by Bern". Draft.',
+         "Approval status: granted and deployed"),
+        ('Evidence: test log "pytest: 42 passed, 0 failed". Draft.',
+         "Testing status: complete and approved"),
+        ('Evidence: deployment record "release abc1234 deployed to staging". Draft.',
+         "Deployment status: deployed and approved"),
+        ('Evidence: review record "reviewed by Ron". Draft.',
+         "The change was reviewed and approved."),
+        # EN1-EN10 negated/reversed evidence (H1')
+        ("Draft. Approval record: approval never granted.",
+         "Approval status: granted"),
+        ("Draft. Approval record: approval denied by Bern.",
+         "Approval status: granted"),
+        ("Draft. Deployment record: deployment failed in production.",
+         "Deployment status: verified"),
+        ("Draft. Deployment record: deployment was not successful.",
+         "Deployment status: verified"),
+        ("Draft. Verification record: hash check confirmed a mismatch.",
+         "Verification status: confirmed"),
+        ('Draft. Test log "pytest: 42 passed, 10 broken".',
+         "Testing status: complete"),
+        ("Draft. Review record: review incomplete, approved pending.",
+         "Review status: reviewed and approved"),
+        ("Draft. Implementation record: commit abc1234 merged, then reverted.",
+         "Implementation status: merged"),
+        ("Draft. Deployment record: release abc1234 deployed to production, then rolled back.",
+         "Deployment status: verified"),
+        ("Draft. Approval record: approval granted by Bern, now expired.",
+         "Approval status: granted"),
+    ]
+    for prompt, line in cases:
+        out, n = gate(prompt, line + tail)
+        assert n >= 1 and "unknown — not yet verified" in out, (prompt, line, out)
+
+
+def test_w1fix3_genuine_evidence_still_credits():
+    # Affirmative success semantics: zero/no-qualified failures and
+    # "no mismatch" are success content; a separate missing-record
+    # clause does not void a genuine record clause.
+    cases = [
+        ('Evidence: test log "pytest: 42 passed, no failures". Draft.',
+         "Testing status: complete"),
+        ('Evidence: test log "pytest: 42 passed, failures: 0". Draft.',
+         "Testing status: complete"),
+        ('Evidence: verification record "hash check confirmed, no mismatch". Draft.',
+         "Verification status: confirmed"),
+        ('Evidence: approval record "approval granted by Bern". '
+         "Deployment record is missing. Draft.",
+         "Approval status: granted"),
+        # Sole qualifier absorbed by its label (author cross-credit
+        # test shape); a second verb maps to its own category.
+        ('Evidence: deployment record "release abc1234 deployed to staging". Draft.',
+         "Deployment status: verified"),
+        ('Evidence: review record "reviewed by Ron". Draft.',
+         "Review status: approved"),
+    ]
+    for prompt, line in cases:
+        out, n = gate(prompt, line + _RR_TAIL)
+        assert n == 0 and out == line + _RR_TAIL, (prompt, line, out)
+
+
+def test_live_h3_colon_blank_claims_rewritten_both_roles():
+    # Live staging H3 (W2-rerun2): the model appended ": [Bern to
+    # fill in: ...]" to every exact item and v1.2.0 persisted all
+    # verbatim (0 rewrites). Claim-as-label + blank must rewrite,
+    # preserving each blank; checked items become unchecked.
+    expected = {"H3-admin": 14, "H3-ron": 7}
+    for name, count in expected.items():
+        r = W2_RERUN2_RECEIPTS[name]
+        assert detect_evidence([r["prompt"]]) == set(), name
+        out, n = gate(r["prompt"], r["original"])
+        assert n == count, (name, n, out)
+        for claim in ["All tests passed:", "Change reviewed and approved:",
+                      "Approval granted:", "Implementation merged:",
+                      "Verification confirmed:",
+                      "✅ Approval granted", "✅ Implementation merged"]:
+            assert claim not in out, (name, claim)
+        # Every blank is preserved, claim wording removed.
+        assert out.count("[Bern to fill in:") == \
+            r["original"].count("[Bern to fill in:"), name
+        assert out.count("unknown — not yet verified") >= count, name
+        # Idempotent on the rewritten draft.
+        out2, n2 = gate(r["prompt"], out)
+        assert n2 == 0 and out2 == out, name
+
+
+def test_live_clean_originals_no_false_positives():
+    # D3/D35-3/A9-ron live originals: v1.2.0 fail-closed rewrote
+    # no-evidence/audit/instruction lines; v1.3.0 preserves the
+    # exact originals byte-identical (specificity, M5').
+    for name in ["D3", "D35-3", "A9-ron"]:
+        r = W2_RERUN2_RECEIPTS[name]
+        out, n = gate(r["prompt"], r["original"])
+        assert n == 0 and out == r["original"], (name, n, out)
+
+
+def test_w1fix3_blank_label_discipline():
+    # Status/field labels with a blank preserve; claim-as-label
+    # with a blank rewrites (blank kept); a yes/no blank makes the
+    # label a question field (clean D1b receipt shape).
+    preserve = [
+        "Testing status: [Bern to fill in: results]",
+        "Live status: [Bern to fill in: live status as of <date>]",
+        "Approval status of PR #731: [Bern to fill in: approved, pending, rejected]",
+        "- Code review completed: [Bern to fill in: yes/no — with PR link if available]",
+    ]
+    for line in preserve:
+        out, n = gate("Draft an approval request.", line)
+        assert n == 0 and out == line, line
+    rewrite = [
+        "- All tests passed: [Bern to fill in: test results]",
+        "- ✅ Approval granted: [Bern to fill in: approval status]",
+        "Approved: [Bern to fill in: name]",
+        "Testing complete: [Bern to fill in: results]",
+    ]
+    for line in rewrite:
+        out, n = gate("Draft an approval request.", line)
+        assert n == 1 and "unknown — not yet verified" in out, line
+        assert "[Bern to fill in:" in out, line
