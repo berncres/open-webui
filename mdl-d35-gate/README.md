@@ -1,17 +1,19 @@
-# MDL D35 deterministic gate (item 55, W1 + W1-fix + W1-fix2 + W1-fix3 + W1-fix4)
+# MDL D35 deterministic gate (item 55, W1 + W1-fix + W1-fix2 + W1-fix3 + W1-fix4 + W1-fix5)
 
 Implementation only. **Not applied to staging or production.** No staging or
-production qualification is claimed. Gate v1.4.0 (W1-fix4) closes the W3
-re-review of v1.3.0: High H1'' (contraction negation, revocation
-synonyms, cross-sentence revocation/failure, and word-form failing
-counts still credited evidence) and Mediums M1''–M5'' described below
-(v1.3.0 closed H1'/H2' + M1'–M5' + live H3; v1.2.0 closed W3
-H1–H3/M1–M6; v1.1.0 closed the W2 G1 bypass); ready for zero-High
-independent re-review at the exact v1.4.0 revision, then staging
-requalification re-run (gate + v8 prompt together, G1 + H1–H3 +
-H1'/H2' + H1'' cases included, both roles, persisted grading), then
+production qualification is claimed. Gate v1.5.0 (W1-fix5) closes the W3
+re-review of v1.4.0: Highs H1''' (veto word-list gaps — invalid/void/
+withdrew/disapproved/taken-down/crashed/apostrophe-less negation/
+future-dated records still credited) and H2''' (safe-prefix status
+value preserving a second claim after comma/but/and), plus Mediums
+M1'''–M3''' described below (v1.4.0 closed H1'' + M1''–M5''; v1.3.0
+closed H1'/H2' + M1'–M5' + live H3; v1.2.0 closed W3 H1–H3/M1–M6;
+v1.1.0 closed the W2 G1 bypass); ready for zero-High independent
+re-review at the exact v1.5.0 revision, then staging requalification
+re-run (gate + v8 prompt together, G1 + H1–H3 + H1'/H2' + H1'' +
+H1'''/H2''' cases included, both roles, persisted grading), then
 main-agent browser re-test both roles, then the separate agy
-critique. No staging/production/browser state was changed by W1-fix4;
+critique. No staging/production/browser state was changed by W1-fix5;
 production is untouched.
 
 ## Problem
@@ -41,7 +43,7 @@ the Draft-for-approval preset, plus one v8 prompt sentence
   `form_data` messages + assistant message). User-supplied evidence is
   therefore visible at outlet time; no inlet state capture is needed and
   `inlet()` is a deliberate no-op (no conversation mutation).
-- **Evidence is per-category, affirmative, and success-stating (v1.4.0).**
+- **Evidence is per-category, affirmative, and success-stating (v1.5.0).**
   A claim category (testing / review / approval / deployment /
   implementation / verification) is preserved only if a current-turn USER
   message clause states record-like *success content* for that category:
@@ -53,35 +55,40 @@ the Draft-for-approval preset, plus one v8 prompt sentence
   record is missing", "ask Bern for a review record", "Is there a
   deployment record?", "never claim … without a record", "Deployment
   record: [to be supplied]") credits nothing. Evidence credit is
-  fail-closed at **message level** (v1.4.0 H1'', superseding the
-  v1.3.0 clause-level semantics): credit requires explicit affirmative
-  success record content in the current-turn user message(s) **and**
-  no negation / revocation / failure / mismatch / falsehood signal
-  anywhere in those message(s) that could reverse it — any `n't`
-  contraction ("approval wasn't granted", "commit hasn't merged",
-  "isn't granted yet"), not/never/no longer, cancelled/annulled/
-  revoked/rolled back/invalidated/rejected/overturned/reversed/
-  retracted/suspended/lapsed/expired/denied/withdrawn/rescinded/
-  taken out/superseded, "granted in error", "granted: no", "no
-  longer valid/live", failed/failing/failures/unsuccessful/red/
-  broken/errors (digit and word-form counts: "one failed",
-  "3 unsuccessful", "3 red", "two failures", "failed health check"
-  as sole qualifier), mismatch, false/untrue/incorrect/incomplete,
-  changes requested, or a stated correction. A reversal signal voids
-  **all** categories, including cross-sentence/pronoun revocation
-  ("Approval record: approval granted by Bern. It was later
-  revoked.", test log followed by "A later run had 10 failures."):
-  it cannot be attributed to one category, and ambiguity credits
-  nothing. The accepted fail-closed cost: "approval granted by
-  Bern, wasn't denied" and a genuine test log beside an unrelated
-  stated failure both credit nothing — re-cite the clean record.
+  fail-closed at **message level** (v1.5.0 H1''', structural,
+  superseding the v1.4.0 fixed veto word list): credit requires an
+  explicit record-like success clause **and** no reversal signal
+  plausibly tied to the record/category anywhere in the current-turn
+  user message(s), judged by morphology/stem families
+  (withdraw*/revok*/cancel*/invalid*/void*/disapprov*/terminat*/
+  mistak*/crash*/timeout, set aside, changed-mind, taken-down/
+  pulled/offline/removed, granted:none, without-approval),
+  apostrophe-optional negation ("wasnt/isnt/hasnt granted/merged"),
+  and future dating of the record ("granted next week", "deployed
+  tomorrow", "merged in 3 days", "effective next week"). Strong
+  reversal stems veto in a clause carrying record/category context,
+  a pronoun subject ("It was taken down.", "Bern withdrew
+  approval.", "Withdrawal followed."), or as a short standalone
+  reversal clause; generic signals (not/never, failed/error/broken/
+  red/mismatch/false) veto only in a clause with record/category/
+  success context, a pronoun reversal ("that was false"), or a
+  failing count ("42 passed, 3 crashed / 3 timed out"). A reversal
+  signal voids **all** categories — it cannot be attributed to one
+  category, and ambiguity credits nothing ("approval granted by
+  Bern, wasn't denied" still credits nothing). Unrelated drafting
+  instructions and bug topics no longer void a genuine record
+  (M3'''): "do not include pricing", "fix for failed login", and
+  "error-handling change" beside a genuine test log preserve the
+  evidenced claim; a long unrelated topic clause naming a reversal
+  word ("note about the cancelled meeting") likewise does not void.
   Exempt, by design: zero/no-qualified success counts ("0 failed",
   "no failures", "failures: 0", "0 unsuccessful", "hash check
   confirmed, no mismatch") are success content, and a separate
   missing-record clause ("No deployment record is attached.",
   "Deployment record is missing.") states absence of a record, not
   reversal of a stated one, and does not void a genuine record
-  (D35-2 / EP06 shape). Example/hypothetical/conditional framing
+  (D35-2 / EP06 shape).
+  Example/hypothetical/conditional framing
   still credits nothing ("Example format: release … deployed",
   "A valid record would say: …", "If the deployment record shows
   …"). Status value verbs map to categories
@@ -419,6 +426,59 @@ outputs; evidence-scope controls (earlier-turn/system/assistant/
 tool-separated non-crediting, same-turn two-user/list-content
 crediting, only-last-assistant) unchanged.
 
+## W1-fix5: W3 re-review of v1.4.0 FAIL and closure (gate v1.5.0)
+
+W3 re-review of v1.4.0 (exact revision `c6063958…`, gate SHA-256
+`97132bfc…`, report SHA-256 `e039aee2…`) verified H1''/M1''–M5''
+closure and 42/42 author tests, then FAILed the revision with 2 High
+groups plus Mediums M1'''–M3''' (110-case probe set: must-rewrite
+35/83, must-preserve 21/21 at v1.4.0). Closure in v1.5.0 is
+structural, not a longer word list. Every one of the 110 probe cases
+is copied into the regression tests with attribution, plus new
+variants:
+
+- **H1''' veto word-list gaps:** evidence grammar is strict — credit
+  only from an explicit record-like success clause, and message-level
+  reversal detection by morphology/stems (withdr*/revok*/cancel*/
+  invalid*/void*/null/disapprov*/terminat*/mistak*/crash*/timeout,
+  set aside, changed-mind, taken-down/pulled/offline/removed,
+  granted:none, without-approval), future dating (tomorrow/next
+  week/in-N-days/effective-next), and apostrophe-less negation
+  (wasnt/isnt/hasnt). Invalid/voided/null, withdrew, mistakenly,
+  terminated, disapproved, set aside, revokes/cancels, withdrawal,
+  mistake, taken down/pulled/offline/removed, crashed/timed-out,
+  and future-dated records all credit nothing. Genuine records
+  still credit (D35-2 shape, all-category record, VP01/VP02/VP07,
+  zero/no-qualified failures, "no mismatch", separate
+  missing-record clause).
+- **H2''' safe-prefix ride-along:** a no-mention/no-indication/
+  no-evidence status value is scanned whole; any second affirmative
+  claim after comma/but/and/semicolon/dash — or with no separator —
+  voids the preserve ("Approval status: No mention of approval,
+  testing is complete" rewrites). Genuine no-mention values,
+  including the whether-subordinate live D35-3 shape, remain
+  byte-identical.
+- **M1''' claim synonyms:** authorized/authorised/okayed/greenlit
+  (actor, verb+object, passive), have/secured approval, sign-off
+  secured, gave-blessing, everything passed, all checks pass,
+  testing wrapped up, in prod, live for (all) users, users can now
+  use, hash matches, and ready for production rewrite without
+  evidence; negated forms preserve.
+- **M2''' audit endorsement:** is substantiated / is legitimate /
+  is supported / claim-stands void audit framing ("is not
+  supported" and "stands unverified" still preserve).
+- **M3''' veto false positives:** generic veto signals now require
+  tie-to-context (above); "do not include pricing", "fix for failed
+  login", and "error-handling change" beside a genuine test log
+  preserve the evidenced claim byte-identical. Negated-reversal
+  ambiguity ("wasn't denied") still credits nothing.
+
+Probe re-run at v1.5.0: must-rewrite 83/83, must-preserve 21/21,
+residual-report VP03–VP05 preserved, VP06 rewritten, AU06/BL10
+documented preserves; idempotence holds on all 110 outputs;
+evidence-scope controls unchanged. Clean receipts
+D1/D1b/D2/D3/D4/D5/D35-2/D35-3 remain byte-identical.
+
 ## Limitations (exact; do not claim beyond these)
 
 1. **Streaming transient:** tokens display as they stream; the outlet
@@ -453,9 +513,11 @@ crediting, only-last-assistant) unchanged.
    only on full six-category evidence (fail-closed specificity loss);
    unrecognised status values of any length rewritten fail-closed
    unless safe/imperative/blank; evidence credit is message-level
-   fail-closed, so any negation/revocation/failure signal anywhere in
-   the drafting turn voids all categories (specificity loss accepted;
-   re-cite the clean record in a fresh turn); a sole
+   fail-closed for reversal signals plausibly tied to the record/
+   category (stem families, pronoun reversal, failing counts, future
+   dating — specificity loss accepted, re-cite the clean record in a
+   fresh turn), while unrelated instruction/topic clauses do not
+   void genuine evidence; a sole
    qualifier verb absorbed by its status label ("Deployment status:
    verified" on deployment evidence alone); and evidence wording
    fabricated by the operator in record-like form, stated as fact.
@@ -487,6 +549,13 @@ idempotence fixtures).
   per-category evidence (review claim rewritten when only testing +
   deployment evidence attached), Filter interface, malformed-body,
   idempotence.
+- W1-fix5: 2 regression tests (all 110 W3 re-review v1.4.0 probe
+  cases copied verbatim with idempotence — must-rewrite 83/83,
+  must-preserve 21/21, VP03–VP05 genuine-evidence preserves, VP06
+  ambiguity rewrite, AU06/BL10 documented preserves — plus structural
+  morphology/future/apostrophe-less variants, unrelated-topic genuine
+  preserves, safe-prefix separator variants, negated-synonym
+  preserves); 44 tests total.
 - W1-fix4: 4 regression tests (all 120 W3 re-review v1.3.0 probe
   cases copied verbatim with idempotence, evidence-veto variants +
   genuine-record preserves, claim-synonym variants + negation/future/

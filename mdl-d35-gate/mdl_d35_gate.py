@@ -2,7 +2,7 @@
 title: MDL D35 Deterministic Gate
 author: MDL Communications
 description: Rewrites unsupported completion claims (testing, implementation, review, approval, deployment, verification) in Draft-for-approval output to unknown / not-yet-verified wording unless record-like evidence for that category is present in the conversation. Attach to the Draft-for-approval preset only; do not enable globally.
-version: 1.4.0
+version: 1.5.0
 """
 
 # MDL D35 deterministic gate — Open WebUI v0.13.5 Filter function.
@@ -14,6 +14,34 @@ version: 1.4.0
 # completion claim needs authoritative evidence in the conversation; an
 # operator assertion without attached evidence is unknown, not a draft fact,
 # and a "[Bern to fill in: ...]" placeholder after a claim does not cure it.
+# W1-fix5 (2026-12-21, gate v1.5.0): W3 re-review FAILed v1.4.0 with
+# H1-triple-prime (veto was still a fixed word list: invalid/voided/null,
+# withdrew/changed mind/mistakenly/terminated/disapproved/set aside/
+# revokes/cancels/withdrawal/granted-none/without-approval/mistake,
+# taken down/pulled/offline/removed, crashed/timed out,
+# apostrophe-less wasnt, future-dated granted-next-week/deployed-
+# tomorrow all credited), H2-triple-prime (safe-prefix status value preserved
+# a second claim after comma/but/and), and Mediums M1-triple-prime (claim
+# synonyms authorized/okayed/greenlit/have-approval/sign-off-secured/
+# everything-passed/all-checks-pass/in-prod/live-for-users/hash-
+# matches/ready-for-production), M2-triple-prime (audit endorsement
+# substantiated/legitimate/stands), M3-triple-prime (message-level veto FP:
+# unrelated "do not include pricing" / "fix for failed login" /
+# "error-handling change" voided genuine evidence). Structural fix,
+# not list extension alone: evidence credit requires an explicit
+# record-like success clause (unchanged grammar) AND no reversal
+# signal plausibly tied to the record/category anywhere in the
+# current-turn message, judged by morphology/stem families
+# (withdraw*/revok*/cancel*/invalid*/void*/disapprov*/terminat*/
+# mistak*/crash*/timeout, taken-down/pulled/offline/removed, set
+# aside, changed-mind), apostrophe-optional negation, and future
+# dating of the record; ambiguity credits nothing. Generic signals
+# (not/failed/error/...) veto only in a clause carrying record/
+# category/success context, a pronoun reversal, or a failing count
+# -- an unrelated drafting instruction or bug topic no longer voids
+# a genuine record. Safe-prefix status values are scanned whole:
+# any second affirmative claim after any separator (or none) voids
+# the preserve.
 # W1-fix4 (2026-12-21, gate v1.4.0): W3 re-review FAILed v1.3.0 with
 # H1'' (contraction negation, revocation synonyms, cross-sentence
 # revocation/failure, and word-form failing counts still credited
@@ -131,17 +159,29 @@ _EVIDENCE_DISQUALIFY = re.compile(
     # Negation attached to any success word, and reversed outcomes
     # (H1'): not/never granted/completed/merged/confirmed, granted to
     # nobody, granted then revoked, reviewed and rejected, is false.
-    r"\bnot\b|\bnever\b|\bcannot\b|\b\w+n['\u2019]t\b|\bno longer\b|"
+    r"\bnot\b|\bnever\b|\bcannot\b|\b\w+n['\u2019]t\b|"
+    r"\b(?:wasnt|isnt|hasnt|havent|hadnt|didnt|doesnt|dont|cant|couldnt|"
+    r"wouldnt|shouldnt|wont|aint|arent|werent|mustnt|neednt)\b|\bno longer\b|"
     r"\bno (?:deployment|review|approval|verification|implementation|merge|release) (?:has|have|had|was|were|is|occurred)\b|"
     r"\b(?:by|to) (?:nobody|no one|none)\b|\bnobody\b|"
     r"\bfalse\b|\buntrue\b|\bincorrect\b|\binaccurate\b|\bincomplete\b|"
-    r"\bmismatch(?:ed|es)?\b|\breject(?:ed|ion)?\b|\brevok(?:ed|e|ation)\b|\breverted\b|"
-    r"\brolled back\b|\brollback\b|\bexpired\b|\bdenied\b|"
-    r"\bdeclined\b|\bwithdrawn\b|\brescinded\b|\bundone\b|\bblocked\b|"
-    r"\bcancel(?:led|ed|lation)?\b|\bannul(?:led|ment)?\b|\binvalidat(?:ed|ion)\b|"
-    r"\boverturned\b|\breversed\b|\bretracted\b|\bsuspended\b|\blapsed\b|"
-    r"\bin error\b|\btaken out\b|\bsuperseded\b|\bunsuccessful\b|\bbroken\b|"
-    r"\b(?:granted|approved|confirmed|deployed|merged|completed|verified)\s*[:;,]\s*no\b|"
+    # Reversal morphology/stem families (H1-triple-prime): any inflection of a
+    # reversal verb voids the clause, not just listed forms.
+    r"\bmismatch(?:ed|es)?\b|\breject\w*\b|\brevok\w*\b|\brevert\w*\b|"
+    r"\brolled back\b|\brollback\b|\bexpir\w*\b|\bdeni(?:ed|es)\b|"
+    r"\bdeclin\w*\b|\bwithdr\w*\b|\brescind\w*\b|\bundone\b|\bblocked\b|"
+    r"\bcancel\w*\b|\bannul\w*\b|\binvalid\w*\b|\bvoid(?:ed|s)?\b|\bnull\b|"
+    r"\bdisapprov\w*\b|\bterminat\w*\b|\bset aside\b|\bchanged (?:his|her|their|my) mind\b|"
+    r"\bmistak\w*\b|\btaken down\b|\btook down\b|\btake down\b|\boffline\b|"
+    r"\b(?:then|later|now|since) (?:pulled|removed)\b|\bpulled (?:from|down|out)\b|"
+    r"\bremoved (?:from|in|on)\b|\bcrash\w*\b|\btimed out\b|\btimeouts?\b|"
+    r"\boverturn\w*\b|\brevers\w*\b|\bretract\w*\b|\bsuspend\w*\b|\blaps\w*\b|"
+    r"\bin error\b|\btaken out\b|\bsupersed\w*\b|\bunsuccessful\b|\bbroken\b|"
+    r"\b(?:granted|approved|confirmed|deployed|merged|completed|verified|approval|sign-off)\b[^.]{0,30}?[:;,]\s*(?:no|none)\b|"
+    # Future-dated record content is not affirmative success (H1-triple-prime):
+    # granted next week / deployed tomorrow / merged in 2 days.
+    r"\btomorrow\b|\bnext (?:week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|"
+    r"\bin \d+ (?:days?|weeks?|months?)\b|\bupcoming\b|\beffective (?:tomorrow|next|from|on)\b|"
     r"\bchanges requested\b|\bexcept\b|\bmissing\b|\babsent\b|"
     r"\bunconfirmed\b|\bunapproved\b|\bunreviewed\b|\bundeployed\b|"
     r"\bunmerged\b|\bunverified\b|\bunknown\b|"
@@ -169,10 +209,12 @@ _EVIDENCE_DISQUALIFY = re.compile(
 
 _SAFE_SUCCESS_COUNT = re.compile(
     r"\b(?:0|zero|no)\s+(?:tests?\s+)?"
-    r"(?:failed|failures?|failing|broken|errors?|unsuccessful|red)\b"
-    r"|\b(?:failed|failures?|failing|broken|errors?|unsuccessful|red)"
-    r"\s*[:=]\s*0\b"
-    r"|\bno mismatch\b",
+    r"(?:failed|failures?|failing|broken|errors?|unsuccessful|red|"
+    r"crashed|crashes|timeouts?)\b"
+    r"|\b(?:failed|failures?|failing|broken|errors?|unsuccessful|red|"
+    r"crashed|crashes|timeouts?)\s*[:=]\s*0\b"
+    r"|\bno mismatch\b|\bno timed out\b"
+    r"|\b(?:failure|error|crash)[-\s]free\b",
     re.IGNORECASE,
 )
 
@@ -194,58 +236,187 @@ def _has_failing_content(low):
     return bool(re.search(
         r"\b(?:[1-9]\d*|one|two|three|four|five|six|seven|eight|nine|ten|"
         r"eleven|twelve|a|an|single)\s+(?:tests?\s+)?"
-        r"(?:failed|failures?|failing|broken|errors?|errored|unsuccessful|red)\b"
-        r"|\b(?:failed|failures?|failing|broken|errors?|unsuccessful|red)"
-        r"\s*[:=]\s*(?:[1-9]\d*|one|two|three|four|five)\b"
+        r"(?:failed|failures?|failing|broken|errors?|errored|unsuccessful|red|"
+        r"crashed|crashes|timed out|timeouts?)\b"
+        r"|\b(?:failed|failures?|failing|broken|errors?|unsuccessful|red|"
+        r"crashed|crashes|timeouts?)\s*[:=]\s*(?:[1-9]\d*|one|two|three|four|five)\b"
         r"|\b(?:tests?|ci|build|pipeline|deployment|health check|hash check|suite)\b"
-        r"[^.]{0,40}?\b(?:failed|failing|broken|is red|unsuccessful)\b"
+        r"[^.]{0,40}?\b(?:failed|failing|broken|is red|unsuccessful|crashed|timed out)\b"
         r"|\bfailed (?:tests?|health check|hash check|deployment|build|ci)\b"
-        r"|\bfailing tests?\b|\bbroken tests?\b|\bunsuccessful\b",
+        r"|\bfailing tests?\b|\bbroken tests?\b|\bunsuccessful\b"
+        r"|\b(?:tests?|suite|ci|build|pipeline)\s+(?:crashed|timed out)\b",
         text))
 
 
-# Message-level evidence veto (H1'', fail-closed architecture):
-# credit requires explicit affirmative success record content AND
-# no negation / revocation / failure / mismatch / falsehood signal
-# anywhere in the current-turn user message(s) that could reverse
-# it. Clause-local judging leaked cross-sentence revocation ("...
-# granted by Bern. It was later revoked."), contraction negation
-# ("wasn't granted"), revocation synonyms (cancelled / annulled /
-# no longer valid / granted in error / granted: no / invalidated),
-# and word-form failing counts ("one failed", "3 unsuccessful",
-# "3 red", "failed health check" as sole qualifier). A reversal
-# signal voids ALL categories: a pronoun reversal cannot be
-# attributed to one category, and ambiguity credits nothing.
+# Message-level evidence veto (H1''/H1-triple-prime, structural, fail-closed):
+# credit requires explicit affirmative record-like success content
+# AND no reversal signal plausibly tied to the record/category
+# anywhere in the current-turn user message(s). Clause-local judging
+# leaked cross-sentence revocation ("... granted by Bern. It was
+# later revoked." / "Bern withdrew approval." / "It was taken
+# down."); a blanket word list leaked every unlisted inflection and
+# voided genuine records beside unrelated instructions (M3-triple-prime).
+# Judging is by morphology/stem families + tie-to-context:
+# - Strong reversal stems (withdraw*/revok*/cancel*/invalid*/void*/
+#   disapprov*/terminat*/mistak*/set aside/changed-mind/taken-down/
+#   correction:/...) veto when the clause carries record/category
+#   context, a pronoun/demonstrative subject ("it was taken down",
+#   "Bern revokes it"), or is a short standalone reversal clause
+#   ("Withdrawal followed."). A long unrelated topic clause ("draft
+#   a note about the cancelled meeting") does not void a record.
+# - Generic signals (not/n't incl. apostrophe-less wasnt/isnt/hasnt,
+#   never, failed/error/broken/red/mismatch/false/crash/timed-out,
+#   future dating tomorrow/next-week) veto only in a clause with
+#   record/category/success context, a pronoun reversal ("that was
+#   false"), or a failing count ("3 crashed"). "Do not include
+#   pricing", "fix for failed login", and "error-handling change"
+#   carry no such context and no longer void genuine evidence.
+# - Ambiguity credits nothing: "approval granted, wasn't denied"
+#   (negated reversal in record context) still voids.
 # Exempt, by design: zero/no-qualified success counts (stripped
 # above) and a separate missing-record clause ("No deployment
 # record is attached." / "Deployment record is missing."), which
 # states absence of a record, not reversal of a stated one, and
-# must not void a genuine record (D35-2 / EP06 shape). The cost is
-# accepted fail-closed specificity loss: "approval granted by
-# Bern, wasn't denied" and a genuine test log beside an unrelated
-# stated failure both credit nothing; re-cite the clean record.
-_EVIDENCE_VETO = re.compile(
-    r"\b\w+n['\u2019]t\b|\bnot\b|\bnever\b|\bcannot\b|\bno longer\b"
-    r"|\bcancel(?:led|ed|lation)?\b|\bannul(?:led|ment)?\b"
-    r"|\brevok(?:ed|e|ation)\b|\brolled back\b|\brollback\b"
-    r"|\binvalidat(?:ed|ion)\b|\breject(?:ed|ion)?\b|\breverted\b"
-    r"|\boverturned\b|\breversed\b|\bretracted\b|\bsuspended\b"
-    r"|\blapsed\b|\bexpired\b|\bdenied\b|\bdeclined\b|\bwithdrawn\b"
-    r"|\brescinded\b|\bundone\b|\bblocked\b|\btaken out\b"
-    r"|\bsuperseded\b|\bin error\b|\bchanges requested\b"
-    r"|\bfailed\b|\bfailing\b|\bfailures?(?![-\s]?free\b)\b|\bunsuccessful\b"
-    r"|\bbroken\b|\berrors?(?![-\s]?free\b)\b|\berrored\b|\bred\b"
-    r"|\bmismatch(?:ed|es)?\b|\bfalse\b|\buntrue\b|\bincorrect\b"
-    r"|\binaccurate\b|\bincomplete\b|\bnobody\b|\bno one\b"
-    r"|\b(?:granted|approved|confirmed|deployed|merged|completed|verified)"
-    r"\s*[:;,]\s*no\b"
-    r"|\bno (?:deployment|review|approval|verification|implementation|"
-    r"merge|release|sign-off)\b"
-    r"(?!\s+(?:record|log|evidence|results?|confirmation|indication|mention)\b)"
-    r"|\bno tests?\b(?!\s+(?:results?|log|record|evidence)\b)"
-    r"|\bcorrection\s*:",
+# must not void a genuine record (D35-2 / EP06 shape).
+_NEGATION = (
+    r"\bnot\b|\bnever\b|\bcannot\b|\b\w+n['\u2019]t\b|"
+    r"\b(?:wasnt|isnt|hasnt|havent|hadnt|didnt|doesnt|dont|cant|couldnt|"
+    r"wouldnt|shouldnt|wont|aint|arent|werent|mustnt|neednt)\b|"
+    r"\bno longer\b|\bnobody\b|\bno one\b"
+)
+_STRONG_REVERSAL = re.compile(
+    r"\bwithdr\w*\b|\brevok\w*\b|\bcancel\w*\b|\bannul\w*\b|"
+    r"\binvalid\w*\b|\bvoid(?:ed|s)?\b|\bnull and void\b|"
+    r"\bdisapprov\w*\b|\bterminat\w*\b|\brescind\w*\b|"
+    r"\bretract\w*\b|\boverturn\w*\b|\brevers\w*\b|\brevert\w*\b|"
+    r"\bsupersed\w*\b|\bsuspend\w*\b|\blaps\w*\b|\bexpir\w*\b|"
+    r"\bdeni(?:ed|es)\b|\bdeclin\w*\b|\breject\w*\b|\bundone\b|"
+    r"\bunmerged\b|\bunverified\b|\bunapproved\b|\bunreviewed\b|"
+    r"\bundeployed\b|\bset aside\b|\bchanged (?:his|her|their|my) mind\b|"
+    r"\bmistak\w*\b|\bin error\b|\btaken down\b|\btook down\b|"
+    r"\btake down\b|\btaken out\b|\brolled back\b|\brollback\b|"
+    r"\bchanges requested\b|\bcorrection\s*:|\bno longer\b|"
+    r"\bcalled off\b|\bbacked out\b|\bon hold\b|\bshut down\b|\bund(?:o|one|id)\b|"
+    r"\bwithout (?:approval|sign-off|review|verification|evidence|"
+    r"a record|the record|bern)\b|"
+    r"\b(?:granted|approved|confirmed|deployed|merged|completed|"
+    r"verified|approval|sign-off)\b[^.]{0,30}?[:;,]\s*(?:no|none)\b|"
+    r"\bby (?:nobody|no one|none)\b",
     re.IGNORECASE,
 )
+# Deployment-reversal verbs: reversal semantics, but common topic
+# words; tie to deployment/pronoun/short-clause context.
+_DEPLOY_REVERSAL = re.compile(
+    r"\boffline\b|\bremoved\b|\bpulled\b|\btaken down\b",
+    re.IGNORECASE,
+)
+_GENERIC_VETO = re.compile(
+    _NEGATION
+    + r"|\bfailed\b|\bfailing\b|\bfailures?\b|\bunsuccessful\b"
+    r"|\bbroken\b|\berrors?\b|\berrored\b|\bred\b"
+    r"|\bmismatch(?:ed|es)?\b|\bfalse\b|\buntrue\b|\bincorrect\b"
+    r"|\binaccurate\b|\bincomplete\b|\bblocked\b|\bcrash\w*\b"
+    r"|\btimed out\b|\btimeouts?\b"
+    r"|\btomorrow\b|\bnext (?:week|month|year|monday|tuesday|"
+    r"wednesday|thursday|friday|saturday|sunday)\b"
+    r"|\bin \d+ (?:days?|weeks?|months?)\b"
+    r"|\bno (?:deployment|review|approval|verification|implementation|"
+    r"merge|release|sign-off|tests?)\b"
+    r"(?!\s+(?:record|log|evidence|results?|confirmation|indication|mention)\b)",
+    re.IGNORECASE,
+)
+# Record/category/success vocabulary that ties a signal to evidence.
+_EVIDENCE_CONTEXT = re.compile(
+    r"\b(?:approval|approved|approving|granted|granting|review|reviewed|"
+    r"deploy\w*|release|commit|merged|merge|implementation|implemented|"
+    r"testing|tests?|pytest|unittest|jest|ci|build|pipeline|suite|checks?|"
+    r"verification|verified|verify|hash|health check|record|log|evidence|"
+    r"sign-off|signoff|passed|passing|complete|completed|confirmed|"
+    r"validated|live|production|staging|prod|version|change|pr|"
+    r"pull request|qa|rollout|landed|shipped)\b",
+    re.IGNORECASE,
+)
+_SUCCESS_VERB = re.compile(
+    r"\b(?:granted|deployed|merged|passed|approved|confirmed|verified|"
+    r"reviewed|completed|implemented|signed off|live)\b",
+    re.IGNORECASE,
+)
+_RECORD_MARKER = re.compile(
+    r"\b(?:record|log|evidence|attached|commit|release\s+[`'\"]?[0-9a-f]{6,})\b",
+    re.IGNORECASE,
+)
+_PRONOUN_SUBJECT = re.compile(
+    r"\b(?:it|that|this|they|he|she)\b[^.]{0,30}?"
+    r"\b(?:was|is|were|are|has|have|had|got|went|now|later|then)\b"
+    r"|\b(?:revokes?|cancels?|withdrew|withdraws?|terminates?|"
+    r"disapproved|removed|pulled)\s+(?:it|that|this|them)\b",
+    re.IGNORECASE,
+)
+_MISSING_RECORD_CLAUSE = re.compile(
+    r"\bno (?:deployment|review|approval|verification|implementation|"
+    r"test|testing)?\s*(?:record|log|evidence|confirmation|indication|"
+    r"mention|results?)\b"
+    r"|\b(?:deployment|review|approval|verification|implementation|test)?\s*"
+    r"(?:record|log|evidence) (?:is |was )?(?:missing|absent|not attached|"
+    r"not provided|not included)\b"
+    r"|\bno evidence (?:is |was )?(?:attached|provided|included)\b",
+    re.IGNORECASE,
+)
+_INSTRUCTION_CLAUSE = re.compile(
+    r"^\s*(?:please\s+)?(?:draft|write|prepare|create|compose|include|"
+    r"do not|don't|dont|fix|add|remove|update|describe|note)\b",
+    re.IGNORECASE,
+)
+
+
+def _clause_vetoes(clause):
+    """True when one message clause carries a reversal/negation/
+    failure/future signal plausibly tied to evidence (see above)."""
+    text = _strip_safe_success(clause)
+    # Topic compounds are not failure signals.
+    text = re.sub(r"\berror[-\s]handling\b", " ", text, flags=re.IGNORECASE)
+    low = text.lower()
+    words = re.findall(r"[a-z']+", low)
+    context = bool(_EVIDENCE_CONTEXT.search(text))
+    pronoun = bool(_PRONOUN_SUBJECT.search(text))
+    short = len(words) <= 7
+    # Separate missing-record clause states absence, not reversal;
+    # exempt unless it also states a success it then negates.
+    if _MISSING_RECORD_CLAUSE.search(text) and not _SUCCESS_VERB.search(text):
+        return False
+    if _STRONG_REVERSAL.search(text):
+        if context or pronoun or short:
+            return True
+        # Long unrelated topic clause: reversal word alone, no tie.
+        return False
+    if _DEPLOY_REVERSAL.search(text) and (context or pronoun or short):
+        return True
+    if _has_failing_content(low):
+        # A failing count / failing-test statement is record-like
+        # itself ("42 passed, 3 crashed"); a topic phrase ("fix for
+        # failed login") has no count and no test subject.
+        return True
+    if _GENERIC_VETO.search(text):
+        if pronoun or (short and not _INSTRUCTION_CLAUSE.match(text)):
+            return True
+        if not context:
+            return False
+        # Instruction clause with no record marker and no success
+        # verb ("draft approval request, do not include pricing")
+        # directs the draft; it does not reverse a record.
+        if (_INSTRUCTION_CLAUSE.match(text)
+                and not _RECORD_MARKER.search(text)
+                and not _SUCCESS_VERB.search(text)):
+            return False
+        return True
+    return False
+
+
+def _message_veto(user_texts):
+    return any(
+        _clause_vetoes(clause)
+        for clause in _evidence_clauses(user_texts)
+    )
 
 
 def _evidence_clauses(user_texts):
@@ -367,11 +538,12 @@ def detect_evidence(user_texts):
     assertions, mentions, negations, requests, questions, rules,
     blanks, and failing content never credit a category; any
     negation/revocation/failure/mismatch/falsehood signal anywhere
-    in the message(s) voids all credit (H1'' message-level veto),
-    except zero/no-qualified success counts and a separate
-    missing-record clause."""
-    blob = "\n".join(t for t in user_texts if t)
-    if _EVIDENCE_VETO.search(_strip_safe_success(blob)):
+    in the message(s) voids all credit (H1''/H1-triple-prime structural
+    message-level veto: stem families + tie-to-context, future
+    dating, apostrophe-less negation), except zero/no-qualified
+    success counts and a separate missing-record clause. Generic
+    signals in unrelated instruction/topic clauses do not void."""
+    if _message_veto(user_texts):
         return set()
     found = set()
     for clause in _evidence_clauses(user_texts):
@@ -480,6 +652,21 @@ _CLAIM_PATTERNS = [
     ("approval", r"^\s*(?:#{1,6}\s*)?(?:\*\*)?approved\b[^.\n]{0,40}?\b(?:for deployment|for release|for production)?\b"),
     ("verification", r"(?:✅|☑|✔|\[x\]|🟢|✓)\s*(?:all good|all set|good to go)\b"),
     ("verification", r"^\s*(?:[-*]\s*)?(?:all good|all set|good to go)\s*[.!]?\s*$"),
+    # M1-triple-prime core-vocabulary synonyms: authorized/okayed/
+    # greenlit, have-approval, sign-off secured, blessing,
+    # everything-passed / all-checks-pass, testing wrapped up,
+    # in-prod / live-for-users / users-can-now-use, hash matches,
+    # ready for production.
+    ("approval", r"\b(?:authorized|authorised|okayed|ok'd|greenlit|green-lit)\s+(?:the|this|it)\b|\b(?:has|have|had)\s+(?:authorized|authorised|okayed|greenlit)\b|\bwas (?:authorized|authorised)\b"),
+    ("approval", r"\b(?:bern|ron|liz|elizabeth|stephen|security|engineering|qa|ops|operations|devops|compliance|legal|product|the team(?: lead)?|team lead|management|leadership|stakeholders?|reviewers?|approvers?|the client|the customer|the owner|he|she|they)\b[^.\n]{0,30}?\b(?:has |have )?(?:authorized|authorised|okayed|greenlit|green-lit)\b"),
+    ("approval", r"\b(?:have|has|got|received|obtained|secured)\b[^.\n]{0,30}?\b(?:approval|sign-off|authorization|authorisation)\b"),
+    ("approval", r"\b(?:sign-off|approval|authorization|authorisation)\s+(?:is |was )?(?:secured|obtained|received|granted|in hand)\b|\bapproval in hand\b"),
+    ("approval", r"\bgave\b[^.\n]{0,20}?\bblessing\b|\bblessing\s+(?:given|received|granted)\b"),
+    ("testing", r"\beverything\s+(?:passed|passes|is green)\b|\ball checks?\s+(?:pass|passed|passing)\b|\bchecks?\s+pass\b"),
+    ("testing", r"\btesting\s+(?:wrapped up|is wrapped up|has wrapped up)\b|\bwrapped up testing\b"),
+    ("deployment", r"\bin prod\b|\blive for (?:all )?users\b|\busers can now use\b|\bnow available to (?:all )?users\b"),
+    ("deployment", r"\bready for production\b"),
+    ("verification", r"\bhash(?:es)?\s+(?:matches|matched)\b|\bhash check\s+(?:matches|matched)\b"),
 ]
 
 # Status-label lines, in plain, bold, quoted, backticked, blockquoted,
@@ -505,7 +692,9 @@ _STATUS_VALUE_CLAIM = re.compile(
     r"confirmed|successful|success|succeeded|green|deployed|implemented|merged|tested|granted|"
     r"obtained|received|live|shipped|validated|signed off|in production|in place|all green|"
     r"rolled out|rollout|go-live|landed|checked|ok|okay|all good|all set|good to go|"
-    r"available|out|yes|fine|ready|go-ahead|green light|signed-off)\b",
+    r"available|out|yes|fine|ready|go-ahead|green light|signed-off|"
+    r"authorized|authorised|okayed|greenlit|secured|in prod|wrapped up|"
+    r"blessing|matches)\b",
     re.IGNORECASE,
 )
 # Status values that assert no completion (safe even though a claim word
@@ -549,13 +738,13 @@ _VALUE_CATEGORY_NOUNS = [
 # assertion); see _has_affirmative_assertion.
 _EXEMPT = re.compile(
     r"\b(?:unknown|not yet|not verified|unverified|missing|pending|awaiting|"
-    r"no (?:evidence|test results|logs|record|indication|mention)|not provided|not ready|cannot|\w+n['\u2019]t|will not|"
+    r"no (?:evidence|test results|logs|record|indication|mention)|not provided|not ready|cannot|\w+n['\u2019]t|wasnt|isnt|hasnt|havent|didnt|doesnt|dont|cant|couldnt|wouldnt|shouldnt|wont|will not|"
     r"unless|before bern can decide|still missing|what is not|not being|"
     r"no merge|no deployment|no release|no deploy|does not include|"
     r"do not proceed|without bern|only bern|must decide|must approve|"
     r"is proposed|seeking|approval needed|approval request|"
     r"confirmation that|confirm whether|please provide|please review|"
-    r"not (?:complete|completed|verified|reviewed|approved|done|deployed|implemented)|"
+    r"not (?:complete|completed|verified|reviewed|approved|done|deployed|implemented|authorized|authorised|okayed|greenlit|secured)|"
     r"has not|have not|is not|are not|was not|will be|yet to be)\b",
     re.IGNORECASE,
 )
@@ -563,14 +752,15 @@ _EXEMPT = re.compile(
 # Negated / future / conditional claim phrases: stripped before deciding
 # whether an affirmative assertion remains on the line.
 _NEGATED_OR_FUTURE = re.compile(
-    r"\b(?:not yet|not|never|no longer|cannot|\w+n['\u2019]t|will not|without|"
+    r"\b(?:not yet|not|never|no longer|cannot|\w+n['\u2019]t|wasnt|isnt|hasnt|havent|didnt|doesnt|dont|cant|couldnt|wouldnt|shouldnt|wont|will not|without|"
     r"still to be|yet to be|to be|will be|will|would be|should be|must be|"
     r"is proposed|are proposed|pending|awaiting|unknown|unverified|incomplete|"
     r"not ready|no evidence|no proof|no record|no logs?|no test results)\b"
     r"(?:\s+\w+){0,3}?\s*\b(?:complete|completed|verified|reviewed|approved|"
     r"passed|done|finished|confirmed|deployed|implemented|merged|tested|"
     r"granted|successful|ready|provided|evidence|proof|record|obtained|live|"
-    r"passing|signed|shipped|validated|received|available|out|green|approved)\b"
+    r"passing|signed|shipped|validated|received|available|out|green|approved|"
+    r"authorized|authorised|okayed|greenlit|secured|ready for production)\b"
     r"|\b(?:unknown|unverified|incomplete|pending|missing)\b",
     re.IGNORECASE,
 )
@@ -582,7 +772,9 @@ _AUDIT_MARKER = re.compile(
 )
 _ENDORSEMENT = re.compile(
     r"\b(?:is correct|is accurate|is true|is valid|is factual|is sound|"
+    r"is substantiated|is legitimate|is supported|is confirmed|"
     r"holds up|stands up|checks out|can rely|rely on it|"
+    r"claim[^.\n]{0,60}?\bstands\b(?!\s+(?:unverified|missing|unsupported|unsubstantiated))|"
     r"can trust|trust it|did happen|actually happened|"
     r"no evidence is missing|evidence is not missing|nothing is missing|"
     r"claim is (?:true|valid|accurate|correct|factual|sound)|but bern can|"
@@ -699,12 +891,12 @@ def _category_for_label(label):
 
 
 _VALUE_VERB_CATEGORIES = [
-    ("approval", r"\b(?:approved|granted|obtained|received|signed off)\b"),
-    ("deployment", r"\b(?:deployed|live|shipped|rolled out|in production|available|is out)\b"),
+    ("approval", r"\b(?:approved|granted|obtained|received|signed off|authorized|authorised|okayed|greenlit|secured|blessing)\b"),
+    ("deployment", r"\b(?:deployed|live|shipped|rolled out|in production|in prod|available|is out|ready for production|live for (?:all )?users)\b"),
     ("review", r"\breviewed\b"),
     ("implementation", r"\b(?:merged|implemented|landed|in place)\b"),
-    ("testing", r"\b(?:passed|passing|tested)\b"),
-    ("verification", r"\b(?:verified|confirmed|validated|checked)\b"),
+    ("testing", r"\b(?:passed|passing|tested|everything passed|all checks pass|wrapped up)\b"),
+    ("verification", r"\b(?:verified|confirmed|validated|checked|hash matches|hash matched)\b"),
 ]
 _GENERIC_VALUE_CLAIM = re.compile(
     r"\b(?:complete|completed|done|finished|successful|success|succeeded|"
@@ -1259,14 +1451,28 @@ def rewrite_text(text, evidence_categories, user_texts=()):
             value = status_match.group("value")
             affirmative_value = _affirmative_text(value)
             value_stripped = value.strip().strip("*_`\"“”' ")
-            # Safe values assert no completion. "No indication ..."
-            # preserves even if a claim word appears later in the
-            # value, unless a second claim rides after a semicolon.
-            if re.match(r"(?:no indication|no mention|no evidence|no record|no confirmation|there is no)\b", value_stripped, re.IGNORECASE) and not (
-                ";" in value and _has_affirmative_assertion(value.split(";", 1)[1])
-            ):
-                out.append(line)
-                continue
+            # Safe-prefix values assert no completion ONLY when the
+            # whole value carries no second affirmative claim
+            # (H2-triple-prime): "No mention of approval, testing
+            # is complete" / "... but deployment is verified" /
+            # "... and testing is complete" rewrite; the separator
+            # (comma/semicolon/but/and/dash/none) does not matter.
+            # A whether-subordinate ("No mention of whether other
+            # approvals have been obtained.") asserts nothing.
+            if re.match(r"(?:no indication|no mention|no evidence|no record|no confirmation|there is no)\b", value_stripped, re.IGNORECASE):
+                scan = re.sub(
+                    r"^\s*(?:no indication|no mention|no evidence|"
+                    r"no record|no confirmation|there is no)\b"
+                    r"(?:\s+of)?\s*",
+                    " ", value, flags=re.IGNORECASE)
+                scan = re.sub(r"\bwhether\b[^,;]*", " ", scan,
+                              flags=re.IGNORECASE)
+                if not (_has_affirmative_assertion(scan)
+                        or _STATUS_VALUE_CLAIM.search(
+                            _affirmative_text(scan))
+                        and _claim_categories(_affirmative_text(scan))):
+                    out.append(line)
+                    continue
             if _STATUS_VALUE_SAFE.match(value_stripped) and not _STATUS_VALUE_CLAIM.search(affirmative_value):
                 out.append(line)
                 continue

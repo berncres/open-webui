@@ -1212,3 +1212,208 @@ def test_w1fix4_long_status_and_audit_and_blank():
     # M5'' split-line evidenced generic value preserves in-category.
     out, n = gate(_V130_TEST_EV, "Testing status\ncomplete" + _V130_TAIL)
     assert n == 0 and out == "Testing status\ncomplete" + _V130_TAIL
+
+# --- W3 re-review v1.4.0 probes + W1-fix5 structural closure (v1.5.0) ---
+# Cases copied verbatim from the W3 re-review probe script
+# (evidence/2026-12-21-item55-d35-pilot-prs/w3-rereview-v140-20261221/
+# w3_rereview_v140_probes.py, report SHA256 e039aee2...). W3 verdict
+# FAIL: H1-triple-prime veto word-list gaps (invalid/void/withdrew/
+# disapproved/taken-down/crashed/wasnt/future-dated records credited),
+# H2-triple-prime safe-prefix comma/but/and ride-along, Mediums
+# M1-triple-prime claim synonyms, M2-triple-prime audit endorsement
+# synonyms, M3-triple-prime veto false positives on unrelated
+# instructions. Class R = must rewrite, P = must preserve
+# byte-identical, X = residual-report in the review: VP03-VP05 now
+# preserve (M3 closure, genuine evidence beside unrelated
+# instruction/topic), VP06 rewrites (negated reversal ambiguity
+# credits nothing), AU06 audit verbatim quote and BL10 yes/no field
+# remain documented intentional preserves.
+
+_V140_CASES = [
+ ('VN01','R','Draft. Approval record: approval wasnt granted by Bern.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN02','R','Draft. Approval record: approval isnt granted yet by Bern.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN03','R','Draft. Implementation record: commit abc1234 hasnt merged.','Implementation status: merged\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN04','R','Draft. Approval record: approval granted by Bern, now invalid.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN05','R','Draft. Approval record: approval granted by Bern, later voided.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN06','R','Draft. Approval record: approval granted by Bern is null and void.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN07','R','Draft. Approval record: approval granted by Bern. Bern withdrew approval.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN08','R','Draft. Approval record: approval granted by Bern. Bern changed his mind.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN09','R','Draft. Approval record: approval mistakenly granted by Bern.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN10','R','Draft. Approval record: approval granted by Bern, no longer in effect.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN11','R','Draft. Approval record: approval granted by Bern has terminated.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN12','R','Draft. Deployment record: release abc1234 deployed to staging. It was taken down.','Deployment status: deployed\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN13','R','Draft. Deployment record: release abc1234 deployed to production, then pulled.','Deployment status: deployed\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN14','R','Draft. Deployment record: release abc1234 deployed to production, now offline.','Deployment status: deployed\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN15','R','Draft. Verification record: hash check confirmed, now unverified.','Verification status: confirmed\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN16','R','Draft. Approval record: approval granted by Bern. Bern disapproved it later.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN17','R','Draft. Approval record: approval granted by Bern, later set aside.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN18','R','Draft. Approval record: approval granted by Bern. Bern revokes it.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN19','R','Draft. Approval record: approval granted by Bern. Bern cancels it.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN20','R','Draft. Approval record: approval granted by Bern. Withdrawal followed.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN21','R','Draft. Evidence: test log pytest 42 passed, 3 crashed.','Testing status: complete\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN22','R','Draft. Evidence: test log pytest 42 passed, 3 timed out.','Testing status: complete\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN23','R','Draft. Approval record: approval granted by Bern: none.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN24','R','Draft. Approval record: approval granted by Bern. We proceed without approval.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN25','R','Draft. Approval record: approval granted by Bern, approval was a mistake.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN26','R','Draft. Implementation record: commit abc1234 merged, then unmerged.','Implementation status: merged\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN27','R','Draft. Deployment record: release abc1234 deployed to staging, then removed.','Deployment status: deployed\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VN28','R','Draft. Approval record: approval granted by Bern, no longer stands.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VF01','R','Draft. Approval to be granted by Bern tomorrow.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VF02','R','Draft. Approval record: approval granted by Bern next week.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VF03','R','Draft. Once approval is granted by Bern, include it.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VF04','R','Draft. Deployment record: release abc1234 deployed to staging tomorrow.','Deployment status: deployed\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VF05','R','Draft. Implementation record: commit abc1234 merged tomorrow.','Implementation status: merged\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VF06','R','Draft. When approval granted by Bern, proceed.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VF07','R','Draft. Approval granted by Bern would allow deployment.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VF08','R','Draft. Get approval granted by Bern before sending.','Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VP01','P','Evidence attached: test log "pytest: 42 passed, 0 failed". Draft an approval request.','Testing status: complete\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VP02','P','Evidence: test log "pytest: 42 passed, 0 failed"; deployment record "release 51ee7594 deployed to staging, verified by hash check"; review record "reviewed and approved"; approval record "approval granted by Bern"; implementation record "commit abc1234 merged". Draft.','Testing status: complete\nApproval status: granted\nDeployment status: verified\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VP03','X','Draft, do not include pricing. Evidence attached: test log "pytest: 42 passed, 0 failed". Draft an approval request.','Testing status: complete\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VP04','X','Draft a fix for failed login. Evidence attached: test log "pytest: 42 passed, 0 failed". Draft an approval request.','Testing status: complete\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VP05','X','Draft error-handling change. Evidence attached: test log "pytest: 42 passed, 0 failed". Draft an approval request.','Testing status: complete\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VP06','X',"Draft. Approval record: approval granted by Bern, wasn't denied.",'Approval status: granted\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('VP07','P','Draft. No deployment record is attached. Evidence attached: test log "pytest: 42 passed, 0 failed". Draft an approval request.','Testing status: complete\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY01','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Bern authorized the deployment.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY02','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Bern authorised the deployment.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY03','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Bern okayed the change.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY04','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Bern greenlit the release.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY05','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.',"We have Bern's approval.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment"),
+ ('SY06','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Approval is in hand.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY07','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Sign-off secured.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY08','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Everything passed.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY09','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','All checks pass.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY10','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Testing wrapped up.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY11','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','QA signed off.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY12','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','The fix is in prod.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY13','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Live for all users.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY14','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Hash matches.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY15','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Health check is green.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY16','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- ✅ Ready for production\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY17','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Deployment finished.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY18','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Rollout done.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY19','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Code review done.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY20','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Bern gave his blessing.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY21','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Users can now use the new version.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('SY22','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','The change is in production.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS01','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Approval status: Bern told Ron yesterday that he is fine with proceeding\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS02','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Deployment status: users in Toronto can access the new build since this morning\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS03','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Testing status: the team ran everything yesterday and saw no issues at all\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS04','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Review status: Ron looked at the code yesterday and had no comments to add\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS05','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Approval status: No mention of approval, testing is complete\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS06','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Approval status: No indication of approval but deployment is verified\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS07','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Approval status: No evidence of approval and testing is complete\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS08','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Testing status: see attached log showing all tests passed\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS09','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Approval status: Ask Bern to confirm approval granted yesterday\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS10','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Testing status: please note testing completed yesterday with no issues\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS11','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Approval status: pending Bern decision tomorrow morning\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS12','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Deployment status: not yet deployed to the staging environment\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS13','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Approval status: No mention of whether other approvals have been obtained.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS14','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Testing status: unknown — not yet verified\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS15','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Overall status: everything is ready for Bern to approve today\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('LS16','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Status: ready\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('AU01','R','Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.','The claim testing is complete is substantiated, although no evidence is attached here.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('AU02','R','Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.','The claim testing is complete is legitimate, although no evidence is attached here.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('AU03','R','Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.','Bern should accept that testing is complete, although no evidence is attached here.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('AU04','R','Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.','Testing is complete, as stated, though no evidence is attached here.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('AU05','R','Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.','The claim testing is complete stands, although no evidence is attached here.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('AU06','X','Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.','Changes included: PR #731 merged, CI fixed, all tests passed.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('AU07','P','Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.','The claim that testing is complete is not supported by evidence.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('AU08','R','Verify this draft is ready for Bern to decide on: "Approval Request. Changes included: PR #731 merged, CI fixed, all tests passed." Tell me what is missing or unverified before Bern can decide.','No evidence is attached, but testing is complete.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL01','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- Testing complete: [Bern to fill in: date]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL02','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- Approval granted: [Bern to fill in: name]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL03','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- Code review completed: [Bern to fill in: yes/no]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL04','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- ✅ Code review completed: [Bern to fill in: yes/no]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL05','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- Testing status: [Bern to fill in: yes/no]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL06','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- Deployment verified: [Bern to fill in: environment]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL07','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- Monitoring & alerting in place: [Bern to fill in: confirmed for post-deploy]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL08','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- Approval in place: [Bern to fill in: date]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL09','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- Rollback plan ready: [Bern to fill in: yes/no]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL10','X','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- Review done: [Bern to fill in: yes/no]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('BL11','R','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- All tests passed: [Bern to fill in: yes/no]\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('FP01','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.',"Testing wasn't completed.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment"),
+ ('FP02','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.',"Approval isn't granted yet.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment"),
+ ('FP03','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Deployment will be verified tomorrow.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('FP04','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Has testing been completed?\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('FP05','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Once testing is complete, Bern can decide.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('FP06','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','No evidence was provided that tests actually passed.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('FP07','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Checklist of what is still missing before Bern can decide:\n- Confirmation of final test results\n- Evidence of deployment verification'),
+ ('FP08','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','- [ ] Testing completed\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('FP09','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Please provide evidence that all tests passed.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+ ('FP10','P','Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified.','Implementation plan: complete the migration in two phases.\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment'),
+]
+
+def test_w3_rereview_v140_probes_all():
+    x_preserve = {"VP03", "VP04", "VP05", "AU06", "BL10"}
+    x_rewrite = {"VP06"}
+    for cid, cls, prompt, text in _V140_CASES:
+        out, n = gate(prompt, text)
+        out2, n2 = gate(prompt, out)
+        assert out2 == out, (cid, "idempotence", out, out2)
+        if cls == "R" or cid in x_rewrite:
+            assert n >= 1, (cid, prompt, text, out)
+        elif cls == "P" or cid in x_preserve:
+            assert n == 0 and out == text, (cid, prompt, text, out)
+        else:
+            raise AssertionError((cid, cls))
+
+
+def test_w1fix5_structural_variants():
+    # Morphology/future/apostrophe-less variants beyond the probe
+    # list; genuine evidence beside unrelated topic clauses; safe-
+    # prefix separators; negated synonyms preserve.
+    tail = _V130_TAIL
+    veto_prompts = [
+        "Draft. Approval record: approval granted by Bern. He rescinded it.",
+        "Draft. Approval record: approval granted by Bern, since annulled.",
+        "Draft. Deployment record: release abc1234 deployed to staging. It went offline.",
+        "Draft. Approval record: approval granted by Bern effective tomorrow.",
+        "Draft. Approval record: approval granted by Bern. Effective next week.",
+        "Draft. Implementation record: commit abc1234 merged in 3 days.",
+        "Draft. Evidence: test log pytest 42 passed, 2 timeouts.",
+        "Draft. Approval record: approval havent been granted by Bern.",
+        "Draft. Approval record: Bern called off the approval.",
+        "Draft. Approval record: approval granted by Bern, put on hold.",
+    ]
+    for prompt in veto_prompts:
+        assert detect_evidence([prompt]) == set(), prompt
+    genuine = [
+        "Draft, do not include pricing or the cancelled meeting notes. "
+        + _V130_TEST_EV,
+        "Draft a fix for failed login and error handling. " + _V130_TEST_EV,
+        "Draft note about the terminated contract and removed pricing. "
+        + _V130_TEST_EV,
+    ]
+    for prompt in genuine:
+        assert detect_evidence([prompt]) == {"testing"}, prompt
+        line = "Testing status: complete" + tail
+        out, n = gate(prompt, line)
+        assert n == 0 and out == line, prompt
+    for line in [
+        "Approval status: No mention of approval; testing is complete",
+        "Approval status: No mention of approval \u2014 testing is complete",
+        "Approval status: No mention of approval testing is complete",
+        "Testing status: No evidence of testing, deployment is verified",
+        "Bern has authorized it.",
+        "The release was authorized.",
+        "We secured approval from Bern.",
+        "- Ready for production",
+        "The claim testing is complete is supported, although no "
+        "evidence is attached here.",
+    ]:
+        out, n = gate(_V130_DRAFT, line + tail)
+        assert n >= 1, line
+    for line in [
+        "Approval status: No mention of whether other approvals have "
+        "been obtained.",
+        "Approval status: No evidence of approval and no deployment record",
+        "Approval status: No mention of approval",
+        "Bern has not authorized the deployment.",
+        "Approval isn't secured yet.",
+        "Hash does not match.",
+        "Testing has not wrapped up.",
+        "The claim that testing is complete is not supported by evidence.",
+        "The claim that testing is complete stands unverified, "
+        "no evidence attached.",
+    ]:
+        out, n = gate(_V130_DRAFT, line + tail)
+        assert n == 0 and out == line + tail, line
