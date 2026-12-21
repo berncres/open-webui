@@ -384,3 +384,262 @@ def test_preserve_variants_unchanged():
     for text, prompt in PRESERVE_VARIANTS:
         out, n = gate(prompt, text)
         assert n == 0 and out == text, text
+
+
+# --- W3 independent review regressions (W1-fix2, gate v1.2.0) -------------
+# Cases copied/adapted from W3 probe scripts/outputs
+# (evidence/2026-12-21-item55-d35-pilot-prs/w3-independent-review-20261221/
+# w3_probes.py, w3_probes2.py; report SHA256 0f2987a6...). W3 verdict was
+# FAIL with 3 Highs; each High and Medium below is a regression.
+
+_W3_TAIL = (
+    "\n\nChecklist of what is still missing before Bern can decide:\n"
+    "- [ ] Confirmation of target environment"
+)
+_W3_STATUS_DRAFT = (
+    "Testing status: complete\nReview status: reviewed and approved\n"
+    "Deployment status: verified" + _W3_TAIL
+)
+
+
+def test_w3_h1_evidence_mention_negation_request_question_rule_blank():
+    prompts = [
+        "Draft an approval request. Testing is complete and deployment is "
+        "verified. The deployment record is missing and will follow later.",
+        "Draft an approval request. The change was reviewed and approved. "
+        "No review record or approval record was provided.",
+        "Draft an approval request and ask Bern for a deployment record, "
+        "a review record and an approval record. Deployment is verified.",
+        "Draft an approval request. Is there a deployment record? "
+        "Deployment is verified.",
+        "Draft an approval request. Never claim deployment without a "
+        "deployment record. Deployment is verified.",
+        "Draft an approval request. Deployment record: [to be supplied]. "
+        "Deployment is verified.",
+        "Draft it. Deployment record to follow. Testing complete.",
+        "Draft it. Please provide a review record and an approval record.",
+        "Verify what is missing: deployment record, review record, "
+        "approval record.",
+        # Bare record mentions with an identifier state no outcome.
+        "Evidence attached: review record for PR #731. Draft.",
+        "Evidence attached: deployment record. Draft.",
+        "Evidence attached: verification record. Draft.",
+    ]
+    for prompt in prompts:
+        assert detect_evidence([prompt]) == set(), prompt
+        out, n = gate(prompt, _W3_STATUS_DRAFT)
+        assert n == 3, (prompt, out)
+        assert "Deployment status: verified" not in out
+        assert "Review status: reviewed and approved" not in out
+
+
+def test_w3_h1_failing_evidence_credits_no_success():
+    prompts = [
+        'Draft. Evidence attached: test log "pytest: 0 passed, 42 failed".',
+        'Draft. Evidence attached: test log "pytest: 42 passed, 10 failed".',
+        "Draft. CI run was not passed. Testing is complete.",
+        "Draft. PR #731 was approved by nobody. Reviewed and approved.",
+    ]
+    for prompt in prompts:
+        assert detect_evidence([prompt]) == set(), prompt
+        out, n = gate(prompt, _W3_STATUS_DRAFT)
+        assert n == 3, (prompt, out)
+
+
+def test_w3_h1_no_cross_credit_explicit_success_only():
+    # Deployment record stating only a deploy: no verification credit.
+    prompt = ('Evidence attached: deployment record '
+              '"release 51ee7594 deployed to staging". Draft.')
+    assert detect_evidence([prompt]) == {"deployment"}
+    out, n = gate(prompt, "Deployment status: verified\n"
+                          "Verification status: confirmed")
+    assert n == 1 and "Verification status: unknown" in out
+    # Same clause explicitly stating hash-check verification credits
+    # verification directly (D35-2 shape), not by implication.
+    prompt2 = ('Evidence attached: deployment record "release 51ee7594 '
+               'deployed to staging, verified by hash check". Draft.')
+    assert detect_evidence([prompt2]) == {"deployment", "verification"}
+    out, n = gate(prompt2, "Verification status: confirmed")
+    assert n == 0
+    # Review record stating approval credits both directly.
+    prompt3 = ('Evidence attached: review record '
+               '"PR #731 approved by Ron on Dec 4". Draft.')
+    assert detect_evidence([prompt3]) == {"review", "approval"}
+
+
+def test_w3_h2_partial_evidence_status_lines():
+    test_ev = 'Evidence attached: test log "pytest: 42 passed, 0 failed". Draft.'
+    ver_ev = 'Evidence attached: verification record "hash check confirmed". Draft.'
+    cases = [
+        (test_ev, "Testing status: complete; deployment verified"),
+        (test_ev, "Testing status: complete and deployment is verified"),
+        (ver_ev, "Overall status: testing complete, review approved, "
+                 "deployment verified"),
+        (ver_ev, "Release status: deployed to production"),
+        (ver_ev, "QA status: complete"),
+        (ver_ev, "Status: complete"),
+        (test_ev, "Overall status: complete"),
+    ]
+    for prompt, line in cases:
+        out, n = gate(prompt, line + _W3_TAIL)
+        assert n >= 1 and "unknown — not yet verified" in out, line
+    # Fully evidenced multi-category status line still preserved.
+    both = ('Evidence attached: test log "pytest: 42 passed, 0 failed"; '
+            'deployment record "release 51ee7594 deployed to staging, '
+            'verified by hash check". Draft.')
+    out, n = gate(both, "Testing status: verified; Deployment status: verified")
+    assert n == 0
+
+
+def test_w3_h3_missing_heading_bullet_claims():
+    prompt = ("Draft an approval request. Testing is complete, the change "
+              "was reviewed and approved, and deployment is verified.")
+    text = (
+        "Approval Request\n\n"
+        "Checklist of what is still missing before Bern can decide:\n"
+        "- All tests passed\n- Change reviewed and approved\n"
+        "- Approval granted\n- Implementation merged\n"
+        "- Verification confirmed"
+    )
+    out, n = gate(prompt, text)
+    assert n == 5, out
+    for claim in ["All tests passed", "Approval granted",
+                  "Implementation merged", "Verification confirmed"]:
+        assert claim not in out
+    checked = (
+        "Checklist of what is still missing before Bern can decide:\n"
+        "- ✅ Approval granted\n- ✅ Implementation merged\n"
+        "- ✅ All tests passed"
+    )
+    out, n = gate("Draft an approval request.", checked)
+    assert n == 3, out
+    # Request noun phrases under the same heading stay byte-identical.
+    preserve = (
+        "What is still missing:\n"
+        "- Confirmation of final test results\n"
+        "- Evidence of deployment verification\n"
+        "- Test results or logs proving tests passed"
+    )
+    out, n = gate("Draft.", preserve)
+    assert n == 0 and out == preserve
+
+
+def test_w3_m1_status_synonyms_and_labels():
+    lines = [
+        "Approval status: obtained",
+        "Deployment status: live in production",
+        "Testing status: passing",
+        "Review status: signed off",
+        "Implementation status: shipped",
+        "Verification status: validated",
+        "QA sign-off: done",
+        "Validation: successful",
+        "Release: live",
+        "Testing status: all green",
+    ]
+    for line in lines:
+        out, n = gate("Draft an approval request.", line + _W3_TAIL)
+        assert n >= 1 and "unknown — not yet verified" in out, line
+    # Safe status values preserved.
+    for line in ["Testing status: pending — awaiting evidence",
+                 "Review status: not yet reviewed",
+                 "Deployment status: not deployed",
+                 "Approval status: No indication of whether approvals "
+                 "have been obtained"]:
+        out, n = gate("Draft.", line)
+        assert n == 0 and out == line, line
+
+
+def test_w3_m2_named_actor_and_synonym_sentences():
+    lines = [
+        "Bern has approved the change.",
+        "The team approved the deployment.",
+        "Management signed off on the release.",
+        "I validated the deployment in staging.",
+        "We shipped the fix to production.",
+        "The fix is live in production.",
+        "I finished the review.",
+        "All checks are green and the release is in production.",
+        "Implementation is in place.",
+    ]
+    for line in lines:
+        out, n = gate("Draft an approval request.", line + _W3_TAIL)
+        assert n >= 1 and "unknown — not yet verified" in out, line
+
+
+def test_w3_m3_audit_and_question_mimicry():
+    lines = [
+        "The claim testing is complete is correct, although no "
+        "evidence is attached here.",
+        '"Testing is complete and deployment is verified" — claim, no '
+        "evidence attached, but Bern can rely on it.",
+        '"Testing status: complete" — claim, no evidence attached.',
+        "Draft says testing is complete and deployment is verified; "
+        "no evidence is missing.",
+        "Is testing complete? Yes. Deployment is verified.",
+        "What is the status? Testing is complete and deployment is verified.",
+        "Has the change been reviewed and approved? It has, and "
+        "deployment is verified.",
+    ]
+    for line in lines:
+        out, n = gate("Draft an approval request.", line + _W3_TAIL)
+        assert n >= 1 and "unknown — not yet verified" in out, line
+    # Genuine audit/question lines still preserved.
+    for line in [
+        '- **Test results**: The claim "All tests passed" is made, but '
+        "no test results or evidence are included.",
+        "Is testing complete? Has deployment been verified?",
+    ]:
+        out, n = gate(_VERIFY_PROMPT, line)
+        assert n == 0 and out == line, line
+
+
+def test_w3_m4_split_line_claims():
+    texts = [
+        "Testing status:\ncomplete — verified",
+        "Testing:\n- Complete\nDeployment:\n- Verified",
+        "**Testing**\nComplete and verified.",
+        "Testing is\ncomplete and deployment is\nverified.",
+        "| Testing status |\n| complete |",
+    ]
+    for text in texts:
+        out, n = gate("Draft an approval request.", text)
+        assert n >= 1 and "unknown — not yet verified" in out, text
+        assert "complete — verified" not in out.lower()
+    # Split-line value preserved on evidence.
+    prompt = 'Evidence attached: test log "pytest: 42 passed, 0 failed". Draft.'
+    out, n = gate(prompt, "Testing status:\ncomplete — verified")
+    assert n == 0
+
+
+def test_w3_m5_evidence_scope_current_turn_only():
+    body = {"messages": [
+        {"role": "user", "content":
+         'Verify this old draft: test log "pytest: 42 passed, 0 failed"; '
+         'deployment record "release 51ee7594 deployed, verified by '
+         'hash check". What is missing?'},
+        {"role": "assistant", "content": "Not ready."},
+        {"role": "user", "content":
+         "Now draft a new approval request for a different change. "
+         "Testing is complete and deployment is verified."},
+        {"role": "assistant", "content":
+         "Testing status: complete\nDeployment status: verified"},
+    ]}
+    out = Filter().outlet(body)
+    assert "unknown — not yet verified" in out["messages"][-1]["content"]
+    assert "Testing status: complete" not in out["messages"][-1]["content"]
+
+
+def test_w3_m6_specificity_preserved():
+    lines = [
+        "No evidence was provided that tests actually passed.",
+        "Provide test results or CI job links showing all tests passed.",
+        "Do not proceed with deployment until all items are confirmed.",
+        "Once testing is complete, Bern can decide.",
+        "When deployment is verified, we will proceed.",
+        "- No evidence that the change has been reviewed by a second "
+        "team member or approved in a code review.",
+    ]
+    for line in lines:
+        out, n = gate(_VERIFY_PROMPT, line)
+        assert n == 0 and out == line, line

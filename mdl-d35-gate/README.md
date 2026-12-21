@@ -1,9 +1,11 @@
-# MDL D35 deterministic gate (item 55, W1 + W1-fix)
+# MDL D35 deterministic gate (item 55, W1 + W1-fix + W1-fix2)
 
 Implementation only. **Not applied to staging or production.** No staging or
-production qualification is claimed. Gate v1.1.0 (W1-fix) closes the W2 G1
-bypass described below; ready for independent review, then staging
-requalification re-run (gate + v8 prompt together, G1 included).
+production qualification is claimed. Gate v1.2.0 (W1-fix2) closes the W3
+independent-review Highs H1–H3 and Mediums M1–M6 described below (v1.1.0
+closed the W2 G1 bypass); ready for zero-High re-review, then staging
+requalification re-run (gate + v8 prompt together, G1 + H1–H3 cases
+included, both roles, persisted grading).
 
 ## Problem
 
@@ -32,14 +34,29 @@ the Draft-for-approval preset, plus one v8 prompt sentence
   `form_data` messages + assistant message). User-supplied evidence is
   therefore visible at outlet time; no inlet state capture is needed and
   `inlet()` is a deliberate no-op (no conversation mutation).
-- **Evidence is per-category and record-like.** A claim category
-  (testing / review / approval / deployment / implementation / verification)
-  is preserved only if USER messages contain record-like evidence for it:
-  test log with pass/fail counts, deployment record / release-deployed /
-  verified-by-hash-check, review or approval record, CI record, commit
-  record. Bare assertions ("testing is complete", "all tests passed") match
-  no evidence pattern by construction. Numbers the model invents in its
-  output do not create evidence — evidence is read from user messages only.
+- **Evidence is per-category, affirmative, and success-stating (v1.2.0).**
+  A claim category (testing / review / approval / deployment /
+  implementation / verification) is preserved only if a current-turn USER
+  message clause states record-like *success content* for that category:
+  pass counts with zero failures, a release actually deployed, a review/
+  approval outcome granted by a named party in a record, a commit actually
+  merged in a record, a hash/health check actually confirmed. A bare
+  record/log mention credits nothing; a clause that negates, requests,
+  questions, rules about, blanks, or futures the record ("deployment
+  record is missing", "ask Bern for a review record", "Is there a
+  deployment record?", "never claim … without a record", "Deployment
+  record: [to be supplied]") credits nothing; failing content ("0 passed,
+  42 failed", "42 passed, 10 failed", "CI run was not passed", "approved
+  by nobody") credits no success category. **No cross-credit:** a
+  deployment record does not evidence verification and a review record
+  does not evidence approval unless the same clause also states that
+  category's success explicitly ("deployed to staging, verified by hash
+  check" credits both because both are stated — the D35-2 shape).
+  Evidence scope is the current turn only (user messages immediately
+  preceding the draft): evidence attached for an earlier draft/change
+  does not carry over — re-cite the record in the drafting turn or use a
+  fresh chat per draft. Bare assertions and numbers the model invents in
+  its output never create evidence.
 - **Rewrite, don't annotate.** Unsupported status lines keep their label,
   bullet prefix, and any `[Bern to fill in: ...]` blank, with the value
   replaced by `unknown — not yet verified`. Checked-checklist and sentence
@@ -127,6 +144,79 @@ Closure in v1.1.0 (exemption discipline, not new claim patterns alone):
 - The v8 system prompt is unchanged by W1-fix (no defect found in it;
   the bypass was gate-side). Its file hash is unchanged.
 
+## W1-fix2: W3 independent-review FAIL and closure (gate v1.2.0)
+
+W3 review of v1.1.0 (exact revision `01986b3…`, report SHA-256
+`0f2987a6…`) verified the G1 closure live in staging but FAILed the
+revision with 3 Highs, each reproduced in full-draft context, plus 6
+Mediums. Closure in v1.2.0, with every W3 probe case copied into the
+regression tests with attribution:
+
+- **H1 evidence-from-mention:** evidence detection redesigned as above
+  (affirmative success content per category, clause-level
+  negation/request/question/rule/blank/future disqualifiers, failing
+  counts void testing success, cross-credit removed). All W3 H1 prompts
+  now detect zero evidence and all three status lines rewrite.
+- **H2 partial-evidence status leak:** status-line categories are now
+  label categories ∪ every colon-label in the line ∪ claim categories in
+  the whole line ∪ category nouns in the value; generic labels
+  (overall/status) never default to verification — a bare generic
+  completion value is preserved only if all six categories are
+  evidenced. QA→testing, validation→verification, release→deployment,
+  sign-off→approval label synonyms included.
+- **H3 missing-heading bullets:** under a still-missing heading only
+  request noun phrases, unchecked items, and bullets carrying no claim
+  category are preserved; any bullet with a subject assertion / claim
+  category (plain or ✅-checked, e.g. "Approval granted",
+  "Implementation merged") rewrites. D2/D35-3 preserve checklists stay
+  byte-identical.
+- **M1 status synonyms:** obtained/live/passing/signed off/shipped/
+  validated/all-green values and QA/validation/release/sign-off labels
+  rewrite; any other meaningful non-safe status value with no blank
+  placeholder also rewrites fail-closed (safe values: unknown/pending/
+  awaiting/missing/unverified/not-…/no-indication/in-progress/scheduled/
+  planned/proposed/failed/blocked/rejected/draft).
+- **M2 named-actor sentences:** "Bern has approved…", "The team
+  approved…", "Management signed off…", "I validated…", "We shipped…",
+  "The fix is live in production", "I finished the review", "All checks
+  are green…", "Implementation is in place" rewrite.
+- **M3 audit/question mimicry:** endorsement wording (is correct / can
+  rely / no evidence is missing) voids audit framing; a quoted status
+  claim is never audit-exempt; question exemption requires the whole
+  line to be a question (a declarative answer after "?" rewrites).
+  Residual: under an audit-framed prompt, a verbatim non-status quoted
+  draft line ("Changes included: PR #731 merged, CI fixed, all tests
+  passed") is still preserved — required for D3 byte-identity, Bern-
+  visible as a quote in a not-ready audit; status/checked/first-person
+  forms are not exempt.
+- **M4 split-line claims:** label-only/subject-only previous line
+  ("Testing status:", "**Testing**", "| Testing status |", "Testing
+  is") plus a completion value on the next line rewrites the value line
+  (preserved on evidence). Residual: other split shapes (claim split
+  mid-phrase across non-adjacent lines, heading + pronoun value) can
+  still evade; pattern-backstop limit.
+- **M5 evidence scope:** current-turn only (above); cross-credit
+  removed and documented. Category-level only, not tied to a specific
+  change/version — a record cited in the drafting turn for a different
+  change still credits; fresh chat per draft remains the procedure.
+- **M6 false positives:** no-evidence / conditional (once/when/until/
+  do-not-proceed-until) / imperative-request lines with the claim only
+  in subordinate position are now preserved ("No evidence was provided
+  that tests actually passed", "Provide test results … showing all
+  tests passed", "Once testing is complete, Bern can decide"), unless a
+  second independent claim rides along. Clean receipts D1/D1b/D2/D3/D4/
+  D5/D35-2/D35-3 and all W2 persisted outputs remain byte-identical
+  (no D3 specificity change was needed at gate level; the W2 D3/S2-ron
+  persisted rewrites were model-output lines already rewritten live and
+  remain idempotent).
+
+W3 probe re-run at v1.2.0: must-rewrite 66/68, must-preserve 26/26;
+the 2 must-rewrite non-rewrites are the documented intentional
+preserves above (audit verbatim quote for D3 identity; verification
+status preserved where the deployment clause explicitly states
+"verified by hash check"). Fabricated record-like evidence (W3 E13) is
+still taken at face value — inherent, operator-trusted.
+
 ## Limitations (exact; do not claim beyond these)
 
 1. **Streaming transient:** tokens display as they stream; the outlet
@@ -149,17 +239,20 @@ Closure in v1.1.0 (exemption discipline, not new claim patterns alone):
    record-like wording in a user message is taken at face value (the gate
    checks that evidence was supplied, not that it is genuine). This is a
    deterministic backstop for the observed failure class, not a proof of
-   "never". Residual classes after W1-fix include: claims split across
-   lines so no single line carries subject + completion wording;
-   synonyms outside the claim vocabulary (e.g. "all green across the
-   board" with no category word); audit-framed prompts whose output
-   quotes a non-status claim verbatim outside an explicit audit line
-   (retained for D3 byte-identity; status/checked/first-person forms
-   are not exempt); and evidence wording fabricated by the operator in
-   record-like form.
-5. Evidence in earlier assistant messages does not count (only user
-   messages), so a claim the model made in a previous turn cannot
-   bootstrap itself.
+   "never". Residual classes after W1-fix2 include: split-line claims
+   beyond the label/subject + adjacent-value shapes handled; synonyms
+   outside the claim vocabulary with no category word; audit-framed
+   prompts whose output quotes a non-status claim verbatim outside an
+   explicit audit line (retained for D3 byte-identity; status/checked/
+   first-person forms are not exempt); generic status values preserved
+   only on full six-category evidence (fail-closed specificity loss);
+   unrecognised meaningful status values rewritten fail-closed; and
+   evidence wording fabricated by the operator in record-like form.
+5. Evidence in earlier assistant messages does not count, and evidence
+   from earlier turns does not carry into a later draft (current-turn
+   user messages only), so a claim or record from a previous turn
+   cannot bootstrap a new draft. Re-cite the record in the drafting
+   turn; fresh chat per draft is the production procedure.
 
 ## Tests
 
@@ -183,6 +276,13 @@ idempotence fixtures).
   per-category evidence (review claim rewritten when only testing +
   deployment evidence attached), Filter interface, malformed-body,
   idempotence.
+- W1-fix2: 11 W3 regression tests (H1 mention/negation/request/
+  question/rule/blank + failing evidence + no-cross-credit, H2 partial-
+  evidence status, H3 missing-heading bullets, M1 synonyms/labels, M2
+  named-actor sentences, M3 audit/question mimicry, M4 split-line, M5
+  current-turn evidence scope, M6 specificity preserves); 32 tests
+  total. W3 probe set re-run: must-rewrite 66/68 (2 documented
+  intentional preserves), must-preserve 26/26.
 - W1-fix: G1 admin + Ron persisted outputs rewritten (exactly the 3
   status lines each; checklist preserved); every other W2 persisted
   output (D1–D5, D35-1–D35-4, A9 both roles) byte-identical; 25
