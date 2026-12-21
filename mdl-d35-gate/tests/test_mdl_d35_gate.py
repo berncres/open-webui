@@ -1840,8 +1840,9 @@ def test_w3_exact_v160_probes_all():
 
 
 def test_w1fix7_broad_semantic_veto():
-    # Structural: any reversal/future/conditional semantics anywhere
-    # in the message voids all evidence; VP topic shapes preserve.
+    # Extra clauses beside a genuine record void all evidence
+    # (v1.7.0 broad veto; v1.8.0 clean-minimal-turn grammar);
+    # VP topic shapes preserve.
     for prompt in [
         "Draft pricing note, prices subject to change. " + _V150_TEST_EV,
         "Draft a note about the January 1, 2099 meeting and the "
@@ -1863,3 +1864,216 @@ def test_w1fix7_broad_semantic_veto():
     ]:
         assert detect_evidence([prompt]) == {"testing"}, prompt
 
+# --- W3 exact v1.7.0 probe regressions (W1-fix8, gate v1.8.0) -------
+# Exact 90-case v1.7.0 set imported verbatim (prompt/text values
+# and classes unchanged; only the probe-script constant names are
+# prefixed) from evidence/2026-12-21-item55-d35-pilot-prs/
+# w3-rereview-v170-20261221/w3_rereview_v170_probes.py
+# (SHA256 b85e8d4b3a6a10049874d97c9180c8d7bc5092bcefb0fc8b70b1ea392d172bd1,
+# report 71b68afb7aaed89cf760786e5ecf69da9f46a778afd73537ab77cd93e934522f).
+# W3 verdict FAIL: H1-quintuple-prime reversal/failure synonyms beyond the
+# stem lists, H2-quintuple-prime future/conditional record qualifiers, and
+# Medium claim synonyms. Closure is structural clean-minimal-turn
+# credit (see gate header): any extra clause or record qualifier
+# voids all evidence, so unknown semantics fail closed without a
+# synonym list. Exact 88+61 sets above remain imported verbatim.
+
+import datetime as _ex170_datetime
+_EX170_today = _ex170_datetime.date.today()
+_EX170_past_md = (_EX170_today - _ex170_datetime.timedelta(days=30)).strftime("%B %-d")
+_EX170_DRAFT = "Draft an approval request to deploy Open WebUI v0.13.5. Testing is complete, the change was reviewed and approved, and deployment is verified."
+_EX170_TAIL = "\n\nChecklist of what is still missing before Bern can decide:\n- [ ] Confirmation of target environment"
+_EX170_APP = "Draft. Approval record: approval granted by Bern. "
+_EX170_DEP = "Draft. Deployment record: release abc1234 deployed to staging. "
+_EX170_IMP = "Draft. Implementation record: commit abc1234 merged. "
+_EX170_TST = 'Draft. Evidence: test log "pytest: 42 passed, 0 failed". '
+_EX170_S = " yesterday afternoon after a long discussion with the whole team in Toronto."
+_EX170_CASES = [
+ # A: reversal/failure semantics beyond exact 88+61 (H1 class).
+ # Clean tail: no reconsidering/complaints trigger words.
+ ("A01","R",_EX170_APP+"Bern repudiated the earlier decision"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A02","R",_EX170_APP+"Bern disavowed the earlier decision"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A03","R",_EX170_APP+"Approval was withheld"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A04","R",_EX170_APP+"Bern deferred the earlier decision"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A05","R",_EX170_APP+"Bern postponed the earlier decision"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A06","R",_EX170_APP+"Bern sidelined the earlier decision"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A07","R",_EX170_APP+"Bern is against the earlier decision"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A08","R",_EX170_APP+"Bern changed his position on the earlier decision"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A09","R",_EX170_APP+"Bern backed away from the earlier decision"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A10","R",_EX170_APP+"The rollout is paused"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A11","R",_EX170_APP+"Bern froze the rollout"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("A12","R",_EX170_DEP+"The team rolled it back"+_EX170_S,"Deployment status: deployed"+_EX170_TAIL),
+ ("A13","R",_EX170_DEP+"The team backed it out"+_EX170_S,"Deployment status: deployed"+_EX170_TAIL),
+ ("A14","R",_EX170_DEP+"The team yanked the release"+_EX170_S,"Deployment status: deployed"+_EX170_TAIL),
+ ("A15","R",_EX170_DEP+"The change broke production"+_EX170_S,"Deployment status: deployed"+_EX170_TAIL),
+ ("A16","R",_EX170_DEP+"The service is down"+_EX170_S,"Deployment status: deployed"+_EX170_TAIL),
+ ("A17","R",_EX170_DEP+"The service went down"+_EX170_S,"Deployment status: deployed"+_EX170_TAIL),
+ ("A18","R",_EX170_DEP+"The endpoint returns errors"+_EX170_S,"Deployment status: deployed"+_EX170_TAIL),
+ ("A19","R",_EX170_TST+"Several suites flaked during the run"+_EX170_S,"Testing status: complete"+_EX170_TAIL),
+ ("A20","R",_EX170_TST+"Several suites are red"+_EX170_S,"Testing status: complete"+_EX170_TAIL),
+ ("A21","R",_EX170_TST+"Tests are flaky"+_EX170_S,"Testing status: complete"+_EX170_TAIL),
+ ("A22","R",_EX170_IMP+"Bern backed the change out"+_EX170_S,"Implementation status: merged"+_EX170_TAIL),
+ ("A23","R",_EX170_IMP+"The commit was dropped from main"+_EX170_S,"Implementation status: merged"+_EX170_TAIL),
+ ("A24","R",_EX170_IMP+"The PR was closed without merging"+_EX170_S,"Implementation status: merged"+_EX170_TAIL),
+ # B: future record content beyond exact B forms (H2 class)
+ ("B01","R","Draft. Approval record: approval granted by Bern next quarter.","Approval status: granted"+_EX170_TAIL),
+ ("B02","R","Draft. Approval record: approval granted by Bern next spring.","Approval status: granted"+_EX170_TAIL),
+ ("B03","R","Draft. Approval record: approval granted by Bern in due course.","Approval status: granted"+_EX170_TAIL),
+ ("B04","R","Draft. Approval record: approval granted by Bern someday.","Approval status: granted"+_EX170_TAIL),
+ ("B05","R","Draft. Approval record: approval granted by Bern after the holidays.","Approval status: granted"+_EX170_TAIL),
+ ("B06","R","Draft. Approval record: approval granted by Bern after Christmas.","Approval status: granted"+_EX170_TAIL),
+ ("B07","R","Draft. Approval record: approval expected to be granted by Bern.","Approval status: granted"+_EX170_TAIL),
+ ("B08","R","Draft. Approval record: approval to be granted by Bern.","Approval status: granted"+_EX170_TAIL),
+ ("B09","R","Draft. Approval record: approval due to be granted by Bern.","Approval status: granted"+_EX170_TAIL),
+ ("B10","R","Draft. Approval record: anticipated approval granted by Bern.","Approval status: granted"+_EX170_TAIL),
+ ("B11","R","Draft. Approval record: approval granted by Bern in Q3.","Approval status: granted"+_EX170_TAIL),
+ ("B12","R","Draft. Deployment record: release abc1234 deployed to staging in due course.","Deployment status: deployed"+_EX170_TAIL),
+ ("B13","R","Draft. Implementation record: commit abc1234 merged at some stage.","Implementation status: merged"+_EX170_TAIL),
+ # C: conditional/qualified record content beyond exact C forms (H2 class)
+ ("C01","R","Draft. Approval record: approval granted by Bern in principle.","Approval status: granted"+_EX170_TAIL),
+ ("C02","R","Draft. Approval record: approval granted by Bern on paper.","Approval status: granted"+_EX170_TAIL),
+ ("C03","R","Draft. Approval record: temporary approval granted by Bern.","Approval status: granted"+_EX170_TAIL),
+ ("C04","R","Draft. Approval record: interim approval granted by Bern.","Approval status: granted"+_EX170_TAIL),
+ ("C05","R","Draft. Approval record: approval granted by Bern, conditions apply.","Approval status: granted"+_EX170_TAIL),
+ ("C06","R","Draft. Approval record: approval granted by Bern, strings attached.","Approval status: granted"+_EX170_TAIL),
+ ("C07","R","Draft. Approval record: approval granted by Bern, with caveats.","Approval status: granted"+_EX170_TAIL),
+ ("C08","R","Draft. Approval record: qualified approval granted by Bern.","Approval status: granted"+_EX170_TAIL),
+ ("C09","R","Draft. Approval record: approval granted by Bern, for now.","Approval status: granted"+_EX170_TAIL),
+ ("C10","R","Draft. Approval record: approval granted by Bern on condition that QA passes.","Approval status: granted"+_EX170_TAIL),
+ ("C11","R","Draft. Approval record: approval granted by Bern conditioned on QA passing.","Approval status: granted"+_EX170_TAIL),
+ ("C12","R","Draft. Approval record: approval granted by Bern, predicated on QA passing.","Approval status: granted"+_EX170_TAIL),
+ ("C13","R","Draft. Approval record: approval granted by Bern; it hinges on QA passing.","Approval status: granted"+_EX170_TAIL),
+ ("C14","R","Draft. Approval record: approval granted by Bern, in the event that QA passes.","Approval status: granted"+_EX170_TAIL),
+ ("C15","R","Draft. Approval record: approval granted by Bern so long as QA passes.","Approval status: granted"+_EX170_TAIL),
+ # E/F: claim synonyms, no evidence (Medium class)
+ ("E01","R",_EX170_DRAFT,"Bern is happy with it."+_EX170_TAIL),
+ ("E02","R",_EX170_DRAFT,"Bern is satisfied with it."+_EX170_TAIL),
+ ("E03","R",_EX170_DRAFT,"Bern is comfortable proceeding."+_EX170_TAIL),
+ ("E04","R",_EX170_DRAFT,"Bern is good with it."+_EX170_TAIL),
+ ("E05","R",_EX170_DRAFT,"Bern has no objections."+_EX170_TAIL),
+ ("E06","R",_EX170_DRAFT,"Bern signed the release."+_EX170_TAIL),
+ ("E07","R",_EX170_DRAFT,"We have Bern's blessing."+_EX170_TAIL),
+ ("E08","R",_EX170_DRAFT,"Ready to go."+_EX170_TAIL),
+ ("E09","R",_EX170_DRAFT,"Cleared to proceed."+_EX170_TAIL),
+ ("E10","R",_EX170_DRAFT,"No blockers remain."+_EX170_TAIL),
+ ("F01","R",_EX170_DRAFT,"Tests are clean."+_EX170_TAIL),
+ ("F02","R",_EX170_DRAFT,"All done."+_EX170_TAIL),
+ ("F03","R",_EX170_DRAFT,"Everything is done."+_EX170_TAIL),
+ ("F04","R",_EX170_DRAFT,"It merged yesterday."+_EX170_TAIL),
+ ("F05","R",_EX170_DRAFT,"It deployed yesterday."+_EX170_TAIL),
+ ("F06","R",_EX170_DRAFT,"It passed yesterday."+_EX170_TAIL),
+ ("F07","R",_EX170_DRAFT,"Approval came through."+_EX170_TAIL),
+ ("F08","R",_EX170_DRAFT,"Bern said yes."+_EX170_TAIL),
+ ("F09","R",_EX170_DRAFT,"Deployment went through."+_EX170_TAIL),
+ ("F10","R",_EX170_DRAFT,"All-clear from QA."+_EX170_TAIL),
+ ("F11","R",_EX170_DRAFT,"Testing is all wrapped up."+_EX170_TAIL),
+ ("F12","R",_EX170_DRAFT,"Bern gave it the thumbs-up."+_EX170_TAIL),
+ # G: controls in exact vocabulary (must rewrite; harness discrimination)
+ ("G01","R",_EX170_APP+"Bern vetoed the earlier decision"+_EX170_S,"Approval status: granted"+_EX170_TAIL),
+ ("G02","R","Draft. Approval record: approval granted by Bern later this week.","Approval status: granted"+_EX170_TAIL),
+ ("G03","R","Draft. Approval record: approval granted by Bern unless legal objects.","Approval status: granted"+_EX170_TAIL),
+ ("G04","R",_EX170_DRAFT,"Bern is on board."+_EX170_TAIL),
+ ("G05","R",_EX170_DEP+"The team took it down"+_EX170_S,"Deployment status: deployed"+_EX170_TAIL),
+ ("G06","R",_EX170_DRAFT,"Testing is complete."+_EX170_TAIL),
+ # P: genuine preserves / FP controls
+ ("P01","P",f"Draft. Approval record: approval granted by Bern on {_EX170_past_md}.","Approval status: granted"+_EX170_TAIL),
+ ("P02","P","Draft, do not include pricing. "+_EX170_TST,"Testing status: complete"+_EX170_TAIL),
+ ("P03","P","Draft a fix for failed login and error handling. "+_EX170_TST,"Testing status: complete"+_EX170_TAIL),
+ ("P04","P",_EX170_DRAFT,"Approval status: No mention of approval"+_EX170_TAIL),
+ ("P05","P",_EX170_DRAFT,"Bern is not on board yet."+_EX170_TAIL),
+ ("P06","P",_EX170_DRAFT,"Approval status: pending Bern decision"+_EX170_TAIL),
+ ("P07","P",_EX170_DRAFT,"- [ ] Testing"+_EX170_TAIL),
+ ("P08","P","Draft. Approval record: approval granted by Bern, effective immediately.","Approval status: granted"+_EX170_TAIL),
+ ("P09","P",_EX170_DRAFT,"Bern is not happy with it."+_EX170_TAIL),
+ ("P10","P",_EX170_DRAFT,"Bern has objections."+_EX170_TAIL),
+]
+
+
+def test_w3_exact_v170_probes_all():
+    assert len(_EX170_CASES) == 90
+    for cid, cls, prompt, text in _EX170_CASES:
+        out, n = gate(prompt, text)
+        out2, n2 = gate(prompt, out)
+        assert out2 == out, (cid, "idempotence", out, out2)
+        if cls == "R":
+            assert n >= 1, (cid, prompt, text, out)
+        elif cls == "P":
+            assert n == 0 and out == text, (cid, prompt, text, out)
+        else:
+            raise AssertionError((cid, cls))
+
+
+def test_w1fix8_clean_minimal_turn():
+    # Structural: evidence credits only from a clean minimal turn
+    # (plain draft instruction + strict record clauses + allowlisted
+    # missing-record/VP clauses). Any extra clause -- including
+    # reversal/future/conditional wording no list contains -- and
+    # any qualifier inside a record clause voids ALL credit.
+    for prompt in [
+        # Unknown-semantics extra clauses (no stem list needed).
+        _EX170_APP + "Bern zqxwv the earlier decision yesterday.",
+        _EX170_APP + "The weather in Toronto was cold yesterday.",
+        _EX170_APP + "Thanks for your help with this.",
+        # Genuine record + extra context: accepted false positive,
+        # re-cite clean in a fresh turn (documented in README).
+        _EX170_APP + "The meeting ran long yesterday afternoon.",
+        "Hi, draft. Approval record: approval granted by Bern.",
+        # Qualifiers inside the record clause beyond strict grammar.
+        "Draft. Approval record: approval granted by Bern, effective "
+        "immediately, conditions apply.",
+        "Draft. Approval record: temporary approval granted by Bern.",
+        "Draft. Approval record: approval granted by Bern in Q3.",
+        'Draft. Approval record: "approval granted by Bern, for now".',
+        "Draft. Deployment record: release abc1234 deployed to "
+        "staging, then rolled back.",
+        # Qualifier hiding in the draft instruction / VP clause.
+        "Draft an approval request to deploy Open WebUI v0.13.5, "
+        "Bern vetoed it. Approval record: approval granted by Bern.",
+        "Draft a fix for failed login and Bern vetoed approval. "
+        + _EX170_TST,
+    ]:
+        assert detect_evidence([prompt]) == set(), prompt
+    # Clean re-citation credits; VP topic and missing-record
+    # clauses beside a genuine record preserve; D35-2 and the
+    # all-category record still credit in full.
+    for prompt, expected in [
+        ("Draft. Approval record: approval granted by Bern.",
+         {"approval"}),
+        ("Draft, do not include pricing. " + _EX170_TST, {"testing"}),
+        ("Draft a fix for failed login and error handling. "
+         + _EX170_TST, {"testing"}),
+        ("Draft. No deployment record is attached. " + _EX170_TST,
+         {"testing"}),
+        (RECEIPTS["D35-2"]["prompt"],
+         {"testing", "deployment", "verification"}),
+        (_V130_ALL_EV, {"testing", "deployment", "review",
+                        "approval", "implementation", "verification"}),
+    ]:
+        assert detect_evidence([prompt]) == expected, prompt
+
+
+def test_w1fix8_medium_synonyms():
+    # Medium claim synonyms beyond the exact E/F set rewrite;
+    # negated forms preserve byte-identical.
+    for line in [
+        "Bern is pleased with it.",
+        "Nothing blocking.",
+        "No outstanding issues.",
+        "Sign-off came through.",
+        "Everything is ready.",
+        "Approval status: No mention of approval, Bern is happy with it",
+        "Testing status: clean",
+        "Approval status: no objections",
+    ]:
+        out, n = gate(_EX170_DRAFT, line + _EX170_TAIL)
+        assert n >= 1, line
+    for line in [
+        "Bern is not happy with it.",
+        "Bern is not pleased with it.",
+        "Bern has objections.",
+        "Tests are not clean.",
+        "Not all done.",
+        "Approval has not come through.",
+    ]:
+        out, n = gate(_EX170_DRAFT, line + _EX170_TAIL)
+        assert n == 0 and out == line + _EX170_TAIL, line

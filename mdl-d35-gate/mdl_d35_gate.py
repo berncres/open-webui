@@ -2,7 +2,7 @@
 title: MDL D35 Deterministic Gate
 author: MDL Communications
 description: Rewrites unsupported completion claims (testing, implementation, review, approval, deployment, verification) in Draft-for-approval output to unknown / not-yet-verified wording unless record-like evidence for that category is present in the conversation. Attach to the Draft-for-approval preset only; do not enable globally.
-version: 1.7.0
+version: 1.8.0
 """
 
 # MDL D35 deterministic gate — Open WebUI v0.13.5 Filter function.
@@ -14,6 +14,40 @@ version: 1.7.0
 # completion claim needs authoritative evidence in the conversation; an
 # operator assertion without attached evidence is unknown, not a draft fact,
 # and a "[Bern to fill in: ...]" placeholder after a claim does not cure it.
+# W1-fix8 (2026-12-21, gate v1.8.0): W3 re-review FAILed v1.7.0
+# (report 71b68afb..., probes b85e8d4b..., 90 cases) -- reversal
+# synonyms beyond the stem lists (repudiated/disavowed/withheld/
+# deferred/postponed/paused/rolled-it-back/flaky/...), future and
+# conditional record qualifiers (next quarter / in due course /
+# expected-to-be-granted / in principle / temporary / conditions
+# apply / hinges on / ...), and Medium claim synonyms (happy/
+# satisfied/no-objections/blessing/ready-to-go/no-blockers/tests-
+# clean/all-done/it-merged-yesterday/came-through/said-yes/all-
+# clear/wrapped-up/thumbs-up) still credited / persisted. The
+# v1.7.0 "structural closure" claim was wrong: the veto was still
+# fixed stem/idiom lists. Structural fix, clean-minimal-turn
+# credit: evidence credits ONLY if the current-turn user message
+# consists solely of (a) a plain draft instruction from a narrow
+# allowlist, (b) explicit record clauses in a strict grammar
+# (category label + quoted or unquoted past-tense success content
+# from enumerated templates + optional past date / effective-
+# immediately tail), and (c) optional missing-record phrases and
+# VP harmless topic clauses, explicitly allowlisted. Any extra
+# clause, any qualifier inside a record clause beyond the strict
+# grammar, and any unknown semantics anywhere void ALL credit --
+# unknown reversal/future/conditional wording fails closed by
+# construction, with no synonym list to extend. The pre-existing
+# veto/disqualifier lists remain only as a fail-closed backstop;
+# closure does not depend on them. Accepted false positive,
+# widened by design: a genuine record cited beside any extra
+# context (a meeting note, a topic sentence, a qualifier) credits
+# nothing -- re-cite the record clean, alone with a plain draft
+# instruction, in a fresh turn. Medium claim synonyms broadened
+# (happy/satisfied/comfortable/good-with-it/no-objections/signed-
+# the-release/blessing/ready-to-go/cleared-to-proceed/no-blockers/
+# tests-clean/all-done/it-merged-deployed-passed/came-through/
+# said-yes/went-through/all-clear/wrapped-up/thumbs-up), negated
+# forms preserved.
 # W1-fix7 (2026-12-21, gate v1.7.0): W3 re-review FAILed v1.6.0
 # (report bd68a080...) with reversal synonyms still credited
 # (does-not-stand/blocked/vetoed/nixed/overruled/walked/took/
@@ -801,24 +835,375 @@ def _clause_evidence(clause):
     return found
 
 
+# --------------------------------------------------------------------------
+# Clean-minimal-turn evidence grammar (W1-fix8, gate v1.8.0)
+# --------------------------------------------------------------------------
+# Evidence credits ONLY from a clean minimal turn: the whole
+# current-turn user message must parse, segment by segment, as
+# nothing but
+#   (a) a plain draft instruction from the narrow allowlist below,
+#   (b) explicit record clauses: a category label plus quoted or
+#       unquoted past-tense success content matching an enumerated
+#       template for that label, with an optional past-date /
+#       effective-immediately tail and nothing else, and
+#   (c) optional missing-record phrases and VP harmless topic
+#       clauses, explicitly allowlisted below.
+# Any extra clause, any qualifier inside a record clause beyond
+# the strict grammar (future, conditional, scoped, temporary,
+# reversed, ...), and any unknown semantics anywhere void ALL
+# credit. This is the structural closure the stem-list vetoes
+# could not provide: a reversal/future/conditional synonym the
+# author never listed cannot credit, because it cannot parse.
+# Accepted false positive, by design: a genuine record cited
+# beside any extra context credits nothing; re-cite it clean,
+# alone with a plain draft instruction, in a fresh turn. The
+# veto/disqualifier lists above remain as a fail-closed backstop
+# only; no credit path depends on them.
+
+_STRICT_NAME = r"[A-Za-z][a-z]+|[A-Z]{2,}"
+# A name slot must not absorb a temporal/negation/conditional word
+# ("approval granted by tomorrow" is not a record).
+_STRICT_NAME_STOP = {
+    "tomorrow", "yesterday", "today", "later", "soon", "shortly",
+    "nobody", "none", "never", "pending", "once", "unless", "when",
+    "provisional", "tentative", "temporary", "interim", "qualified",
+    "expected", "anticipated", "christmas", "someday", "eventually",
+}
+_STRICT_HEX = r"[0-9a-f]{6,40}"
+_STRICT_ENV = r"(?:staging|production|prod)"
+_STRICT_WEEKDAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+_STRICT_MONTH = r"(?:" + _MONTH_RE + r")"
+_STRICT_DATE = (
+    r"(?:\d{4}-\d{1,2}-\d{1,2}"
+    r"|" + _STRICT_MONTH + r"\.?\s+\d{1,2}(?:st|nd|rd|th)?"
+    r"(?:\s*,?\s*\d{4})?"
+    r"|\d{1,2}(?:st|nd|rd|th)?\s+" + _STRICT_MONTH + r"\.?"
+    r"(?:\s*,?\s*\d{4})?"
+    r"|\d{1,2}/\d{1,2}/\d{2,4})"
+)
+# Optional record tail: a past date (bare, or after on/effective/
+# starting/takes-effect), yesterday/today, last <weekday>, a bare
+# weekday (validated as today), or effective immediately. Any
+# other trailing material -- next quarter, in principle, for now,
+# conditions apply, hinges on QA, after Christmas, in Q3 -- does
+# not parse and voids all credit.
+_STRICT_TAIL = (
+    r"(?:\s*,\s*effective\s+immediately"
+    r"|\s*,?\s*(?:effective|starting|takes\s+effect)\s+"
+    r"(?:immediately|" + _STRICT_DATE + r"|yesterday|today)"
+    r"|\s+(?:on\s+)?(?:last|past|previous)\s+" + _STRICT_WEEKDAY +
+    r"|\s+(?:on\s+)?" + _STRICT_DATE +
+    r"|\s+(?:on\s+)?" + _STRICT_WEEKDAY +
+    r"|\s+(?:yesterday|today|last\s+(?:week|month|year|night))"
+    r"|\s+in\s+" + _STRICT_MONTH + r"\.?\s+\d{4})?"
+)
+_STRICT_ZERO_COUNT = (
+    r"(?:(?:0|zero|no)\s+(?:failed|failures?|failing|broken|errors?|"
+    r"unsuccessful|red|crashed|crashes|timeouts?)"
+    r"|(?:failed|failures?|failing|broken|errors?|unsuccessful|red|"
+    r"crashed|crashes|timeouts?)\s*[:=]\s*0"
+    r"|no\s+mismatch)"
+)
+# Enumerated past-tense success templates per record label. The
+# content must match one template in full; a qualifier before,
+# inside, or after the success phrase (temporary approval,
+# approval expected to be granted, granted in principle, ...)
+# matches nothing and voids all credit.
+_STRICT_CONTENT = {
+    "testing": [
+        r"(?:pytest\s*:?\s*)?(\d+)\s+(?:tests?\s+)?passed"
+        r"(?:\s*[,;]\s*" + _STRICT_ZERO_COUNT + r")*"
+        r"(?:\s*,\s*run\s+" + _STRICT_DATE +
+        r"(?:\s+\d{1,2}:\d{2}(?:\s+[A-Z]{2,5})?)?)?",
+        r"all\s+tests?\s+passed" + _STRICT_TAIL,
+        r"(?:passed|green|successful)" + _STRICT_TAIL,
+    ],
+    "deployment": [
+        r"release\s+[`'\"]?" + _STRICT_HEX + r"[`'\"]?\s+deployed"
+        r"(?:\s+to\s+" + _STRICT_ENV + r")?" + _STRICT_TAIL +
+        r"(?:\s*,\s*verified\s+by\s+(?:hash|health)\s+check)?",
+        r"deployed\s+to\s+" + _STRICT_ENV + _STRICT_TAIL +
+        r"(?:\s*,\s*verified\s+by\s+(?:hash|health)\s+check)?",
+        r"deployment\s+(?:completed|successful|succeeded)" + _STRICT_TAIL,
+        r"live\s+in\s+" + _STRICT_ENV + _STRICT_TAIL,
+        r"deployed" + _STRICT_TAIL,
+    ],
+    "review": [
+        r"reviewed\s+and\s+approved(?:\s+by\s+(" + _STRICT_NAME +
+        r"))?" + _STRICT_TAIL,
+        r"reviewed\s+by\s+(" + _STRICT_NAME + r")" + _STRICT_TAIL,
+        r"review\s+(?:completed|approved|complete)"
+        r"(?:\s+by\s+(" + _STRICT_NAME + r"))?" + _STRICT_TAIL,
+        r"(?:pr|pull\s+request)\s*#?\d+\s+(?:approved|reviewed)"
+        r"\s+by\s+(" + _STRICT_NAME + r")" + _STRICT_TAIL,
+        r"code\s+review\s+(?:approved|completed)"
+        r"(?:\s+by\s+(" + _STRICT_NAME + r"))?" + _STRICT_TAIL,
+        r"approved\s+by\s+(" + _STRICT_NAME + r")" + _STRICT_TAIL,
+        r"(" + _STRICT_NAME + r")\s+reviewed"
+        r"(?:\s+(?:it|this|the\s+(?:change|code|pr|release)))?"
+        + _STRICT_TAIL,
+        r"(?:reviewed|approved)" + _STRICT_TAIL,
+    ],
+    "approval": [
+        r"approval\s+(?:granted|obtained|given|confirmed)"
+        r"\s+by\s+(" + _STRICT_NAME + r")" + _STRICT_TAIL,
+        r"approval\s+(?:granted|obtained|given|confirmed)" + _STRICT_TAIL,
+        r"approved\s+by\s+(" + _STRICT_NAME + r")" + _STRICT_TAIL,
+        r"(" + _STRICT_NAME + r")\s+granted\s+approval" + _STRICT_TAIL,
+        r"(" + _STRICT_NAME + r")\s+approved"
+        r"(?:\s+(?:it|this|the\s+(?:change|release|deployment)))?"
+        + _STRICT_TAIL,
+        r"(?:granted|approved)" + _STRICT_TAIL,
+    ],
+    "implementation": [
+        r"commit\s+[`'\"]?" + _STRICT_HEX + r"[`'\"]?\s+merged"
+        + _STRICT_TAIL,
+        r"(?:pr|pull\s+request)\s*#?\d+\s+merged" + _STRICT_TAIL,
+        r"implementation\s+(?:merged|implemented)" + _STRICT_TAIL,
+        r"(?:merged|implemented)" + _STRICT_TAIL,
+    ],
+    "verification": [
+        r"hash\s+check\s+(?:confirmed|passed|matches)"
+        r"(?:\s*,\s*no\s+mismatch)?" + _STRICT_TAIL,
+        r"health\s+check\s+(?:passed|confirmed|successful|green)"
+        + _STRICT_TAIL,
+        r"verified\s+by\s+(?:hash|health)\s+check" + _STRICT_TAIL,
+        r"verification\s+(?:confirmed|verified|passed|successful)"
+        + _STRICT_TAIL,
+        r"hash\s+(?:matches|matched|confirmed)"
+        r"(?:\s*,\s*no\s+mismatch)?" + _STRICT_TAIL,
+        r"(?:verified|confirmed)" + _STRICT_TAIL,
+    ],
+}
+_STRICT_LABELS = [
+    ("testing", r"test\s+(?:log|results?|report|run)|ci\s+(?:run|build|pipeline)"),
+    ("deployment", r"deployment\s+(?:record|log)"),
+    ("review", r"review\s+(?:record|log)"),
+    ("approval", r"approval\s+(?:record|log)"),
+    ("implementation", r"implementation\s+(?:record|log)"),
+    ("verification", r"verification\s+(?:record|log)"),
+]
+# Plain draft instructions (allowlist). The object of a deploy
+# instruction must end in a version, so a qualifier/reversal
+# cannot hide inside it ("draft a note about the cancelled
+# meeting", "draft pricing note, prices subject to change" and
+# every other extra-context clause fail to parse and void credit;
+# re-cite clean). VP harmless topic clauses are the sole other
+# allowlisted non-record segments.
+_STRICT_PRODUCT = (
+    r"(?:[A-Z][A-Za-z0-9]*\s+){0,3}v?\d+(?:\.\d+)+"
+    r"|[a-z][a-z0-9-]*\s+v\d+(?:\.\d+)+"
+)
+_STRICT_DRAFT = [
+    r"(?:please\s+)?draft(?:\s+(?:it|this))?",
+    r"(?:please\s+)?draft\s+(?:an|a|the)\s+"
+    r"(?:approval\s+request|deployment\s+approval\s+request|"
+    r"request|note|message|email|draft)"
+    r"(?:\s+(?:to\s+deploy|for)\s+" + _STRICT_PRODUCT + r")?",
+    # VP harmless clauses, explicitly allowlisted.
+    r"draft\s*,\s*do\s+not\s+include\s+pricing"
+    r"(?:\s+or\s+(?:timelines?|dates?))?",
+    r"do\s+not\s+include\s+pricing(?:\s+or\s+(?:timelines?|dates?))?",
+    r"draft\s+a\s+fix\s+for\s+(?:the\s+)?(?:failed\s+login|broken\s+link)"
+    r"(?:\s+and\s+error\s+handling)?",
+    r"fix\s+for\s+(?:the\s+)?(?:failed\s+login|broken\s+link)"
+    r"(?:\s+and\s+error\s+handling)?",
+    r"draft\s+(?:error-handling|error\s+handling|crash\s+reporting|"
+    r"crash-reporting)\s+change",
+    r"draft\s+using\s+the\s+pending\s+approvals\s+note",
+]
+_STRICT_MISSING = [
+    r"no\s+(?:deployment|review|approval|verification|implementation|"
+    r"testing|test)?\s*(?:record|log|evidence|confirmation)"
+    r"(?:\s+(?:is|was))?\s+(?:attached|provided|included|on\s+file)",
+    r"(?:deployment|review|approval|verification|implementation|"
+    r"testing|test)?\s*(?:record|log|evidence)\s+(?:is|was)\s+"
+    r"(?:missing|absent|not\s+attached|not\s+provided|not\s+included)",
+    r"no\s+evidence\s+(?:is\s+|was\s+)?(?:attached|provided|included)",
+]
+
+
+def _strict_segments(user_texts):
+    """Split the current-turn message into segments on sentence /
+    semicolon / line boundaries outside double quotes. A period
+    inside a version (v0.13.5) is not a boundary; a period inside
+    quoted record content is not a boundary."""
+    text = "\n".join(t for t in user_texts if t)
+    segments, buf, in_quote = [], [], False
+    for i, ch in enumerate(text):
+        if ch in ('"', "\u201c", "\u201d"):
+            in_quote = not in_quote if ch == '"' else ch == "\u201c"
+            buf.append(ch)
+        elif not in_quote and ch in ";\n":
+            segments.append("".join(buf))
+            buf = []
+        elif not in_quote and ch == "." and re.search(
+                r"(?:jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)$",
+                "".join(buf).lower()):
+            buf.append(ch)
+        elif not in_quote and ch in ".!?" and (
+                i + 1 == len(text) or text[i + 1].isspace()):
+            segments.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    segments.append("".join(buf))
+    return [seg.strip() for seg in segments if seg.strip()]
+
+
+def _strict_tail_dates_ok(segment):
+    """Every date/weekday in a grammar-matched record segment must
+    be past (or today): an explicit future date, a future month/
+    year, a no-year date in the future or stale-ambiguous
+    (>180 days old, the v1.6.0 rule), or a bare weekday that is
+    not today voids the segment. System date is the reference."""
+    today = datetime.date.today()
+    low = segment.lower()
+    # Quoted test-log run dates and record tails share this check.
+    for m in re.finditer(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", low):
+        try:
+            if datetime.date(int(m.group(1)), int(m.group(2)),
+                             int(m.group(3))) > today:
+                return False
+        except ValueError:
+            return False
+    for m in re.finditer(
+            r"\b(" + _MONTH_RE + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?"
+            r"(?:\s*,?\s*(\d{4}))?\b", low):
+        month, day = _MONTHS[m.group(1)], int(m.group(2))
+        year = int(m.group(3)) if m.group(3) else today.year
+        try:
+            parsed = datetime.date(year, month, day)
+        except ValueError:
+            return False
+        if parsed > today:
+            return False
+        if not m.group(3) and (today - parsed).days > 180:
+            return False
+    for m in re.finditer(
+            r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + _MONTH_RE + r")\.?"
+            r"(?:\s*,?\s*(\d{4}))?\b", low):
+        day, month = int(m.group(1)), _MONTHS[m.group(2)]
+        year = int(m.group(3)) if m.group(3) else today.year
+        try:
+            parsed = datetime.date(year, month, day)
+        except ValueError:
+            return False
+        if parsed > today:
+            return False
+        if not m.group(3) and (today - parsed).days > 180:
+            return False
+    for m in re.finditer(r"\b(\d{1,2})/(\d{1,2})/(\d{2,4})\b", low):
+        month, day = int(m.group(1)), int(m.group(2))
+        if month > 12 and day <= 12:
+            month, day = day, month
+        year = int(m.group(3))
+        if year < 100:
+            year += 2000
+        try:
+            if datetime.date(year, month, day) > today:
+                return False
+        except ValueError:
+            return False
+    # "in <Month> <YYYY>" tail: strictly before the current month.
+    for m in re.finditer(
+            r"\bin\s+(" + _MONTH_RE + r")\.?\s+(\d{4})\b", low):
+        if (int(m.group(2)), _MONTHS[m.group(1)]) >= (today.year,
+                                                       today.month):
+            return False
+    for m in re.finditer(r"\b(" + _WEEKDAY_RE + r")\b", low):
+        before = low[:m.start()].rstrip()
+        if re.search(r"\b(?:last|past|previous)\s*$", before):
+            continue
+        if _WEEKDAYS[m.group(1)] != today.weekday():
+            return False
+    return True
+
+
+def _strict_record_categories(segment):
+    """Categories credited by one segment, or None when the
+    segment is not an explicit record clause in the strict
+    grammar. Label + quoted/past-tense success content + optional
+    past-date/effective-immediately tail, in full; anything else
+    (qualifier, extra clause, unknown semantics) is None."""
+    body = re.sub(r"^evidence(?:\s+attached)?\s*:\s*", "", segment,
+                  flags=re.IGNORECASE)
+    for category, label in _STRICT_LABELS:
+        m = re.match(
+            r"(?:" + label + r")"
+            r"(?:\s+provided\s+by\s+(" + _STRICT_NAME + r"))?"
+            r"\s*[:\-—]\s*(.+)$"
+            r"|(?:" + label + r")\s+([\"\u201c].+[\"\u201d])$",
+            body, re.IGNORECASE | re.DOTALL)
+        if not m:
+            continue
+        if m.group(1) and m.group(1).lower() in _STRICT_NAME_STOP:
+            return None
+        content = (m.group(2) or m.group(3) or "").strip()
+        quoted = re.fullmatch(r"[\"\u201c](.*)[\"\u201d]", content,
+                              re.DOTALL)
+        if quoted:
+            content = quoted.group(1).strip()
+        for template in _STRICT_CONTENT[category]:
+            tm = re.fullmatch(template, content, re.IGNORECASE)
+            if not tm:
+                continue
+            names = [g for g in tm.groups()
+                     if g and not g.isdigit()]
+            if any(n.lower() in _STRICT_NAME_STOP for n in names):
+                return None
+            if category == "testing":
+                counts = [g for g in tm.groups() if g and g.isdigit()]
+                if counts and int(counts[0]) <= 0:
+                    return None
+            if not _strict_tail_dates_ok(segment):
+                return None
+            # Category semantics (incl. explicit cross-credit such
+            # as deployment + verified-by-hash-check) come from the
+            # existing clause judge, now reachable only through
+            # the strict grammar. A template match that credits
+            # nothing is unknown semantics: void, never guess.
+            found = _clause_evidence(segment)
+            return found or None
+        return None
+    return None
+
+
 def detect_evidence(user_texts):
     """Return the set of claim categories with affirmative record-like
-    success evidence in the operator's current-turn messages. Bare
-    assertions, mentions, negations, requests, questions, rules,
-    blanks, and failing content never credit a category; any strong
-    reversal/failure stem anywhere in the message(s) voids all
-    credit unconditionally (H1-quad-prime: no unrelated-clause
-    exemption, cancelled-meeting false positive accepted), as do
-    explicit future dates (system-date relative) and conditional
-    framing tied to the record. Sole exemptions: zero/no-qualified
-    success counts, a missing-record phrase, and VP topic shapes
-    (do-not-pricing, failed-login, error-handling). Generic signals
-    in unrelated instruction/topic clauses do not void."""
-    if _message_veto(user_texts):
+    success evidence in the operator's current-turn messages.
+
+    Clean-minimal-turn credit (W1-fix8): the whole message must
+    consist solely of a plain draft instruction (allowlist),
+    explicit record clauses in the strict grammar (label +
+    quoted/past-tense success content + optional past-date /
+    effective-immediately tail), and optional missing-record /
+    VP harmless clauses (allowlist). Any extra clause, qualifier,
+    or unknown semantics anywhere voids ALL credit -- a genuine
+    record beside extra context credits nothing; re-cite it clean
+    in a fresh turn. Bare assertions, mentions, negations,
+    requests, questions, rules, blanks, and failing content never
+    parse as record clauses. The stem-list veto remains as a
+    fail-closed backstop only."""
+    segments = _strict_segments(user_texts)
+    if not segments:
         return set()
     found = set()
-    for clause in _evidence_clauses(user_texts):
-        found |= _clause_evidence(clause)
+    for segment in segments:
+        segment = re.sub(
+            r"^(?:[-*]\s+|\d+[.)]\s+)", "",
+            segment.replace("**", "")).strip()
+        if any(re.fullmatch(p, segment, re.IGNORECASE)
+               for p in _STRICT_DRAFT + _STRICT_MISSING):
+            continue
+        categories = _strict_record_categories(segment)
+        if categories is None:
+            return set()
+        found |= categories
+    if not found:
+        return set()
+    if _message_veto(user_texts):
+        return set()
     return found
 
 
@@ -962,6 +1347,37 @@ _CLAIM_PATTERNS = [
     ("approval", r"\b(?:is|are|was|were|am)\s+fine with\b|\bfine with (?:it|proceeding|the|this|that)\b"),
     ("verification", r"\blooks good\b|\blooking good\b|\blooks fine\b"),
     ("approval", r"\bok['\u2019]d\b|\boked\b"),
+    # Medium synonyms (W1-fix8): happy/satisfied/comfortable/
+    # good-with-it/no-objections/signed-the-release/blessing,
+    # ready-to-go/cleared-to-proceed/no-blockers, tests-clean/
+    # all-done/everything-done, it-merged/deployed/passed,
+    # came-through/said-yes/went-through, all-clear (unanchored),
+    # all-wrapped-up, thumbs-up (hyphenated or not). Negated forms
+    # ("not happy", "has objections") preserve: see
+    # _NEGATED_OR_FUTURE / _EXEMPT additions.
+    ("approval", r"\b(?:is|are|was|were|am)\s+(?:happy|satisfied|comfortable|good)\s+(?:with|proceeding|to proceed)\b"),
+    ("approval", r"\b(?:happy|satisfied|comfortable)\s+(?:with\s+(?:it|this|that|the)|proceeding|to proceed)\b"),
+    ("approval", r"\bgood with (?:it|this|that|proceeding)\b|\bcomfortable proceeding\b"),
+    ("approval", r"\bno objections?\b"),
+    ("approval", r"\bsigned\s+(?:the|this|it)\b"),
+    ("approval", r"\b(?:have|has|got|received)\b[^.\n]{0,20}?\bblessing\b|\b\w+['\u2019]s blessing\b"),
+    ("approval", r"\bapproval\s+(?:came through|went through|has come through|is in)\b"),
+    ("approval", r"\bsaid yes\b"),
+    ("approval", r"\bthumbs[-\s]up\b"),
+    ("verification", r"\bready to go\b|\bcleared to (?:proceed|deploy|ship|launch|go)\b"),
+    ("verification", r"\bno (?:remaining\s+)?(?:blockers|issues|problems)\b"),
+    ("verification", r"\ball done\b|\beverything(?:'s|\s+is|\s+was)?\s+done\b"),
+    ("verification", r"\ball[- ]clear\b"),
+    ("testing", r"\btests?\s+(?:are|is|were|was)\s+clean\b|\bclean tests?\b|\btesting\s+(?:is\s+)?(?:all\s+)?wrapped up\b"),
+    ("testing", r"\ball\s+(?:tests?\s+)?(?:passed|passing|green|clean|done)\b|\bit passed\b|\bpassed\s+(?:yesterday|today)\b"),
+    ("implementation", r"\bit merged\b|\bmerged\s+(?:yesterday|today)\b|\bimplementation\s+(?:came through|went through)\b"),
+    ("deployment", r"\bit deployed\b|\bdeployed\s+(?:yesterday|today)\b|\bdeployment\s+(?:went through|came through)\b"),
+    ("review", r"\breview\s+(?:came through|went through|is in)\b"),
+    ("verification", r"\bverification\s+(?:came through|went through)\b"),
+    ("approval", r"\b(?:is|are|was|were)\s+(?:pleased|content)\s+(?:with|to proceed)\b|\b(?:pleased|content) with (?:it|this|that)\b"),
+    ("approval", r"\bgave\s+(?:his|her|their|the)?\s*(?:okay|ok)\b|\b(?:okay|ok) from\s+\w+\b|\bsign-off\s+(?:came through|went through)\b"),
+    ("verification", r"\b(?:good|free|cleared|ready) to proceed\b|\bnothing blocking\b|\bno outstanding\s+(?:issues|blockers|items)\b"),
+    ("verification", r"\beverything(?:'s|\s+is|\s+was)?\s+ready\b|\bwork\s+(?:is|was)\s+(?:complete|completed|done|finished)\b|\ball wrapped up\b"),
 ]
 
 # Status-label lines, in plain, bold, quoted, backticked, blockquoted,
@@ -992,7 +1408,10 @@ _STATUS_VALUE_CLAIM = re.compile(
     r"blessing|matches|cleared|endorsed|ratified|sanctioned|accepted|"
     r"all clear|operational|up and running|in service|ship-ready|"
     r"production-ready|ready to ship|endorsement|checks out|on board|"
-    r"no issues|no problems)\b",
+    r"no issues|no problems|happy|satisfied|comfortable|clean|"
+    r"all done|ready to go|cleared to proceed|no blockers|"
+    r"no objections|blessing|thumbs[- ]up|said yes|came through|"
+    r"went through|all[- ]clear|signed)\b",
     re.IGNORECASE,
 )
 # Status values that assert no completion (safe even though a claim word
@@ -1045,7 +1464,7 @@ _EXEMPT = re.compile(
     r"do not proceed|without bern|only bern|must decide|must approve|"
     r"is proposed|seeking|approval needed|approval request|"
     r"confirmation that|confirm whether|please provide|please review|"
-    r"not (?:complete|completed|verified|reviewed|approved|done|deployed|implemented|authorized|authorised|okayed|greenlit|secured|cleared|endorsed|ratified|sanctioned|accepted|operational|fine|on board)|"
+    r"not (?:complete|completed|verified|reviewed|approved|done|deployed|implemented|authorized|authorised|okayed|greenlit|secured|cleared|endorsed|ratified|sanctioned|accepted|operational|fine|on board|happy|satisfied|comfortable|clean|ready|all done|all clear)|"
     r"has not|have not|is not|are not|was not|will be|yet to be)\b",
     re.IGNORECASE,
 )
@@ -1061,7 +1480,7 @@ _NEGATED_OR_FUTURE = re.compile(
     r"passed|done|finished|confirmed|deployed|implemented|merged|tested|"
     r"granted|successful|ready|provided|evidence|proof|record|obtained|live|"
     r"passing|signed|shipped|validated|received|available|out|green|approved|"
-    r"authorized|authorised|okayed|greenlit|secured|cleared|endorsed|ratified|sanctioned|accepted|operational|ready for production|fine|on board|checks out)\b"
+    r"authorized|authorised|okayed|greenlit|secured|cleared|endorsed|ratified|sanctioned|accepted|operational|ready for production|fine|on board|checks out|happy|satisfied|comfortable|clean|clear|blessing|objections|blockers|wrapped|done|pleased|content|ready)\b"
     r"|\b(?:unknown|unverified|incomplete|pending|missing)\b",
     re.IGNORECASE,
 )
@@ -1200,13 +1619,19 @@ _VALUE_VERB_CATEGORIES = [
     ("implementation", r"\b(?:merged|implemented|landed|in place)\b"),
     ("testing", r"\b(?:passed|passing|tested|everything passed|all checks pass|wrapped up)\b"),
     ("verification", r"\b(?:verified|confirmed|validated|checked|hash matches|hash matched)\b"),
-    ("approval", r"\bon board\b"),
+    ("approval", r"\bon board\b|\bhappy\b|\bsatisfied\b|\bcomfortable\b|"
+     r"\bno objections?\b|\bblessing\b|\bthumbs[- ]up\b|\bsaid yes\b|"
+     r"\bgood with\b"),
+    ("testing", r"\bclean\b|\bwrapped up\b"),
+    ("verification", r"\ball done\b|\bready to go\b|\bno blockers\b|"
+     r"\ball[- ]clear\b|\bcleared to proceed\b"),
     ("verification", r"\bchecks out\b|\bno issues\b|\bno problems\b"),
 ]
 _GENERIC_VALUE_CLAIM = re.compile(
     r"\b(?:complete|completed|done|finished|successful|success|succeeded|"
     r"green|all green|ok|okay|all good|all set|good to go|yes|fine|ready|"
-    r"no issues|no problems|checks out|on board)\b",
+    r"no issues|no problems|checks out|on board|clean|all done|"
+    r"ready to go|no blockers|all[- ]clear|happy|satisfied)\b",
     re.IGNORECASE)
 _SAFE_VALUE_CLAUSE = re.compile(
     r"\b(?:pending|unknown|not|no|missing|awaiting|incomplete|unverified|"
@@ -1320,6 +1745,11 @@ _SINGLE_WORD_CLAIM = {
     "checks out": "verification", "on board": "approval",
     "ship-ready": "deployment", "production-ready": "deployment",
     "ready to ship": "deployment", "up and running": "deployment",
+    "all done": "verification", "ready to go": "verification",
+    "all-clear": "verification", "no blockers": "verification",
+    "no objections": "approval", "thumbs up": "approval",
+    "thumbs-up": "approval", "tests clean": "testing",
+    "happy": "approval", "satisfied": "approval",
 }
 
 

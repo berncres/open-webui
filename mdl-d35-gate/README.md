@@ -1,12 +1,19 @@
-# MDL D35 deterministic gate (item 55, W1 + W1-fix + W1-fix2 + W1-fix3 + W1-fix4 + W1-fix5 + W1-fix6 + W1-fix7)
+# MDL D35 deterministic gate (item 55, W1 + W1-fix + W1-fix2 + W1-fix3 + W1-fix4 + W1-fix5 + W1-fix6 + W1-fix7 + W1-fix8)
 
 Implementation only. **Not applied to staging or production.** No staging or
-production qualification is claimed. Gate v1.7.0 (W1-fix7) closes the W3
-re-review of v1.6.0 (report SHA-256 `bd68a080…`): the exact 88-case
-v1.5.0 probe set and exact 61-case v1.6.0 probe set are imported
-verbatim as regressions (not reconstructed), and evidence credit now
-requires no reversal/future/conditional semantics anywhere in the
-current-turn user message (see W1-fix7 section). Gate v1.6.0 (W1-fix6)
+production qualification is claimed. Gate v1.8.0 (W1-fix8) addresses the
+W3 re-review FAIL of v1.7.0 (report SHA-256 `71b68afb…`, probes
+`b85e8d4b…`, 90 cases): the exact 88-case v1.5.0, 61-case v1.6.0, and
+90-case v1.7.0 probe sets are imported verbatim as regressions (not
+reconstructed), and evidence credit is now **structural clean-minimal-
+turn credit** — the current-turn user message must consist solely of a
+plain draft instruction, explicit record clauses in a strict grammar,
+and allowlisted missing-record/VP clauses; any extra clause or record
+qualifier voids all credit (see W1-fix8 section). The v1.7.0 claim that
+stem-list vetoes closed reversal/future/conditional semantics
+structurally was wrong and is corrected here: those lists remain only
+as a fail-closed backstop. Gate v1.7.0 (W1-fix7) closed the exact
+88+61 sets; gate v1.6.0 (W1-fix6)
 closed the W3 re-review of v1.5.0: Highs H1'''' (strong reversal/failure stems in a long
 or explicitly "unrelated" clause, anaphoric/named-actor reversals, explicit
 future-dated records, and conditional records still credited) and H2''''
@@ -14,12 +21,13 @@ future-dated records, and conditional records still credited) and H2''''
 (safe-prefix/claim synonyms) described below (v1.5.0 closed H1'''/H2''' +
 M1'''–M3'''; v1.4.0 closed H1'' + M1''–M5''; v1.3.0 closed H1'/H2' +
 M1'–M5' + live H3; v1.2.0 closed W3 H1–H3/M1–M6; v1.1.0 closed the W2 G1
-bypass); ready for zero-High independent re-review at the exact v1.7.0
+bypass); ready for zero-High independent re-review at the exact v1.8.0
 revision, then staging requalification re-run (gate + v8 prompt together,
-G1 + H1–H3 + H1'/H2' + H1'' + H1'''/H2''' + H1''''/H2'''' cases included,
-both roles, persisted grading), then main-agent browser re-test both
-roles, then the separate agy critique. No staging/production/browser
-state was changed by W1-fix7; production is untouched.
+G1 + H1–H3 + H1'/H2' + H1'' + H1'''/H2''' + H1''''/H2'''' +
+H1'''''/H2''''' cases included, both roles, persisted grading), then
+main-agent browser re-test both roles, then the separate agy critique.
+No staging/production/browser state was changed by W1-fix8; production
+is untouched.
 
 ## Problem
 
@@ -48,6 +56,32 @@ the Draft-for-approval preset, plus one v8 prompt sentence
   `form_data` messages + assistant message). User-supplied evidence is
   therefore visible at outlet time; no inlet state capture is needed and
   `inlet()` is a deliberate no-op (no conversation mutation).
+- **Evidence credits only from a clean minimal turn (v1.8.0,
+  structural).** The whole current-turn user message must parse,
+  segment by segment, as nothing but (a) a plain draft instruction
+  from a narrow allowlist ("Draft.", "Draft an approval request to
+  deploy Open WebUI v0.13.5."), (b) explicit record clauses — a
+  category label plus quoted or unquoted past-tense success content
+  matching an enumerated template for that label, with an optional
+  past-date / effective-immediately tail and nothing else — and
+  (c) optional missing-record phrases and VP harmless topic clauses,
+  explicitly allowlisted ("do not include pricing", "fix for failed
+  login and error handling", "error-handling change", "Pending
+  approvals note"). Any extra clause, any qualifier inside a record
+  clause beyond the strict grammar (next quarter, in due course,
+  expected to be granted, in principle, temporary, conditions apply,
+  hinges on QA, after Christmas, in Q3, for now, …), and any unknown
+  semantics anywhere void **all** credit. Unknown reversal/future/
+  conditional wording therefore fails closed by construction, with
+  no synonym list to extend; the stem-list vetoes below remain only
+  as a fail-closed backstop and no credit path depends on them.
+  **Accepted false positive, widened by design:** a genuine record
+  cited beside any extra context — a greeting, a meeting note, a
+  topic sentence, a qualifier, a record form outside the templates
+  (comma-separated record items, single-quoted content, a bare
+  assertion with no label) — credits nothing. Re-cite the record
+  clean, alone with a plain draft instruction, in a fresh turn
+  (e.g. `Draft. Approval record: approval granted by Bern.`).
 - **Evidence is per-category, affirmative, and success-stating (v1.5.0).**
   A claim category (testing / review / approval / deployment /
   implementation / verification) is preserved only if a current-turn USER
@@ -96,10 +130,12 @@ the Draft-for-approval preset, plus one v8 prompt sentence
   ambiguous, fail-closed; "last Friday" and today's weekday
   credit), tomorrow/next-week/in-N-days, and effective/starting/
   takes-effect with a future date ("effective immediately" and a
-  past effective date credit). **v1.7.0 broadens this to unconditional
-  semantics:** evidence credits only if the current-turn user
-  message contains no reversal, future, or conditional semantics
-  anywhere — relative futures (later/soon/shortly/coming/within/few/
+  past effective date credit). **v1.7.0 broadened this to unconditional
+  stem-list semantics** (superseded as the closure mechanism by the
+  v1.8.0 clean-minimal-turn grammar above; retained as backstop):
+  evidence credited only if the current-turn user
+  message contained no listed reversal, future, or conditional
+  semantics anywhere — relative futures (later/soon/shortly/coming/within/few/
   in-two-weeks/end-of-week/later-today, will/shall/planned/scheduled),
   conditionals (once/unless/dependent/provisional/tentative/if/whether/
   would/should/must/may/might/could/when, subject to/pending/provided
@@ -604,6 +640,55 @@ claim. One author test changed intentionally: long unrelated
 future-date/pending/subject-to-change clauses beside a genuine
 record now void (broad-semantics false positive, above).
 
+## W1-fix8: W3 re-review of v1.7.0 FAIL and structural closure (gate v1.8.0)
+
+W3 re-review of v1.7.0 (exact commit `3d8ad304…`, gate SHA-256
+`94907e25…`, report SHA-256
+`71b68afb7aaed89cf760786e5ecf69da9f46a778afd73537ab77cd93e934522f`,
+probes `b85e8d4b3a6a10049874d97c9180c8d7bc5092bcefb0fc8b70b1ea392d172bd1`,
+90 cases) FAILed with H1'''''/H2''''' still open: 74/80 must-rewrite
+cases persisted — reversal/failure synonyms beyond the stem lists
+(repudiated/disavowed/withheld/deferred/postponed/sidelined/paused/
+froze/rolled-it-back/backed-it-out/yanked/broke-production/service-
+down/flaked/flaky/dropped-from-main/closed-without-merging), future
+record qualifiers (next quarter/spring, in due course, someday, after
+the holidays/Christmas, expected/to-be/due-to-be granted, anticipated,
+in Q3, at some stage), conditional/qualified record qualifiers (in
+principle, on paper, temporary, interim, conditions apply, strings
+attached, with caveats, qualified, for now, on condition that,
+conditioned/predicated on, hinges on, in the event that, so long as),
+and Medium claim synonyms (happy/satisfied/comfortable/good-with-it/
+no-objections/signed-the-release/blessing/ready-to-go/cleared-to-
+proceed/no-blockers/tests-clean/all-done/everything-done/it-merged-
+deployed-passed-yesterday/approval-came-through/said-yes/deployment-
+went-through/all-clear/wrapped-up/thumbs-up). The v1.7.0 structural-
+closure claim was not what the code did; W1-fix8 implements the
+review's structural direction instead of list iteration 8:
+**clean-minimal-turn credit** (Design, above). Evidence credits only
+if the current-turn user message consists solely of a plain draft
+instruction (allowlist) + explicit record clauses in strict grammar
+(label + quoted/past-tense success template + optional past-date/
+effective-immediately tail) + optional missing-record/VP harmless
+clauses (allowlist). Any extra clause/qualifier/unknown semantics
+voids all credit, so reversal/future/conditional synonyms close
+without lists. Medium claim synonyms are broadened (above, plus
+pleased/content, gave-his-okay, sign-off-came-through, good/free-to-
+proceed, nothing-blocking, no-outstanding-issues, everything-ready,
+work-complete, all-wrapped-up, status-value and safe-prefix ride-
+along forms); negated forms ("not happy", "has objections", "tests
+are not clean") preserve. D35-2, the all-category record, VP
+preserves, and clean receipts D1/D1b/D2/D3/D4/D5/D35-2/D35-3 remain
+byte-identical. **Documented false positive:** a genuine record plus
+any extra context credits nothing — re-cite it clean in a fresh turn.
+
+Exact probe results at v1.8.0: v1.5.0 set must-rewrite 75/75,
+must-preserve 9/10 (sole exception H02, the documented accepted
+false positive), X H03/H04 preserve and H09 rewrites; v1.6.0 set
+53/53 + 8/8; v1.7.0 set must-rewrite 80/80, must-preserve 10/10;
+idempotence clean on all three sets. Exact 88+61+90 sets are imported
+verbatim as regressions (values/classes verified equal to the probe
+scripts; no reconstruction).
+
 ## Limitations (exact; do not claim beyond these)
 
 1. **Streaming transient:** tokens display as they stream; the outlet
@@ -637,14 +722,15 @@ record now void (broad-semantics false positive, above).
    rewrite); generic status values preserved
    only on full six-category evidence (fail-closed specificity loss);
    unrecognised status values of any length rewritten fail-closed
-   unless safe/imperative/blank; evidence credit is message-level
-   fail-closed for ANY strong reversal/failure stem anywhere in the
-   current-turn message (unconditional — an unrelated cancelled
-   meeting / terminated contract / removed pricing beside a genuine
-   record voids it; specificity loss accepted, re-cite the clean
-   record in a fresh turn), with sole exemptions for zero/no
-   success counts, a missing-record phrase, and VP topic shapes
-   (do-not-pricing, failed-login, error-handling); explicit future
+   unless safe/imperative/blank; evidence credit is clean-minimal-
+   turn only (v1.8.0 — a genuine record beside ANY extra context,
+   qualifier, greeting, topic sentence, or record form outside the
+   strict templates credits nothing; specificity loss accepted by
+   design, re-cite the record clean, alone with a plain draft
+   instruction, in a fresh turn), with sole allowlisted non-record
+   clauses for missing-record phrases and VP topic shapes
+   (do-not-pricing, failed-login/broken-link, error-handling/crash-
+   reporting, Pending-approvals-note); explicit future
    dates are judged against the host system date (no conversation
    date context — a record dated in the future relative to the host
    clock credits nothing, a bare weekday that is not today credits
@@ -680,6 +766,15 @@ idempotence fixtures).
   per-category evidence (review claim rewritten when only testing +
   deployment evidence attached), Filter interface, malformed-body,
   idempotence.
+- W1-fix8: 3 regression tests (exact 90-case W3 v1.7.0 probe set
+  imported verbatim with idempotence — must-rewrite 80/80,
+  must-preserve 10/10 — plus clean-minimal-turn variants: unknown-
+  semantics extra clauses and in-record qualifiers void all credit,
+  genuine-record-plus-extra-context false positive, clean re-citation
+  / VP / missing-record / D35-2 / all-category preserves — plus
+  Medium synonym and negated-preserve variants); 52 tests total.
+  Exact 88+61 sets remain imported verbatim and pass as at v1.7.0
+  (H02 accepted false positive only).
 - W1-fix7: 3 regression tests (exact 88-case W3 v1.5.0 probe set and
   exact 61-case W3 v1.6.0 probe set imported verbatim with
   idempotence — must-rewrite 75/75 and 53/53, must-preserve 9/10
