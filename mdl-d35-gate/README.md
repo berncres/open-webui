@@ -85,7 +85,7 @@ the Draft-for-approval preset, plus one v8 prompt sentence
 - **Evidence is per-category, affirmative, and success-stating (v1.5.0).**
   A claim category (testing / review / approval / deployment /
   implementation / verification) is preserved only if a current-turn USER
-  message clause states record-like *success content* for that category:
+  message clause states record-like _success content_ for that category:
   pass counts with zero failures, a release actually deployed, a review/
   approval outcome granted by a named party in a record, a commit actually
   merged in a record, a hash/health check actually confirmed. A bare
@@ -120,7 +120,7 @@ the Draft-for-approval preset, plus one v8 prompt sentence
   attributive topic adjectives ("fix for failed login", "broken
   link": failed/broken before a non-category noun), and topic
   compounds ("error-handling change", "crash reporting") — preserve
-  the evidenced claim. A failure *event* is not a topic: "suites
+  the evidenced claim. A failure _event_ is not a topic: "suites
   crashed", "tests failed", "failed deployment", "3 crashed" void
   all categories. Explicit future dating credits nothing: dates
   are parsed against the **system date** (the gate has no
@@ -188,7 +188,7 @@ the Draft-for-approval preset, plus one v8 prompt sentence
   rule) with `<Category>: unknown — not yet verified (no evidence attached)`.
   Only the last assistant message is touched.
 - **False-positive guards** (each covered by a test): `[Bern to fill in:
-  ...]` spans are masked before matching (examples inside blanks are not
+...]` spans are masked before matching (examples inside blanks are not
   assertions); label lines whose whole value is a blank are exempt only
   when the label itself carries no claim assertion ("Testing status:
   [blank]", "Live status: [blank]") — a claim as label plus blank
@@ -411,9 +411,9 @@ tests with attribution:
   credit nothing (above). Fabricated record-like evidence stated as
   fact is still taken at face value — inherent, operator-trusted.
 - **M5' false positives:** `Testing status: complete; deployment
-  pending/unknown` (partial evidence), `Implementation plan: complete
-  the migration…`, `Testing status: TBD`, and `Testing status: see
-  attached log` preserve. Live fail-closed FP originals D3, D35-3,
+pending/unknown` (partial evidence), `Implementation plan: complete
+the migration…`, `Testing status: TBD`, and `Testing status: see
+attached log` preserve. Live fail-closed FP originals D3, D35-3,
   and A9-ron now preserve byte-identical (no-evidence note, audit
   statement/live-status lines, verify-live-status instruction, and
   parenthetical-question checklist items); H1 discrepancy notes also
@@ -510,7 +510,7 @@ variants:
 - **H1''' veto word-list gaps:** evidence grammar is strict — credit
   only from an explicit record-like success clause, and message-level
   reversal detection by morphology/stems (withdr*/revok*/cancel*/
-  invalid*/void*/null/disapprov*/terminat*/mistak*/crash*/timeout,
+  invalid*/void*/null/disapprov*/terminat*/mistak*/crash\*/timeout,
   set aside, changed-mind, taken-down/pulled/offline/removed,
   granted:none, without-approval), future dating (tomorrow/next
   week/in-N-days/effective-next), and apostrophe-less negation
@@ -849,15 +849,15 @@ same sequence after staging requalification passes.
 
 Function identity:
 
-| Field | Value |
-|---|---|
-| id | `mdl_d35_gate` (must be a lowercase identifier; create endpoint enforces `isidentifier()`) |
-| name | `MDL D35 Deterministic Gate` |
-| type | `filter` (derived from `class Filter` in content; not sent) |
-| content | exact bytes of `mdl_d35_gate.py` at the reviewed commit |
-| meta | `{"description": "D35 deterministic gate for Draft-for-approval"}` (manifest/toggle are set server-side from frontmatter/`toggle`) |
-| is_active | `true` (via toggle endpoint after create; create inserts inactive) |
-| is_global | `false` — never toggle global |
+| Field     | Value                                                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| id        | `mdl_d35_gate` (must be a lowercase identifier; create endpoint enforces `isidentifier()`)                                         |
+| name      | `MDL D35 Deterministic Gate`                                                                                                       |
+| type      | `filter` (derived from `class Filter` in content; not sent)                                                                        |
+| content   | exact bytes of `mdl_d35_gate.py` at the reviewed commit                                                                            |
+| meta      | `{"description": "D35 deterministic gate for Draft-for-approval"}` (manifest/toggle are set server-side from frontmatter/`toggle`) |
+| is_active | `true` (via toggle endpoint after create; create inserts inactive)                                                                 |
+| is_global | `false` — never toggle global                                                                                                      |
 
 Sequence (admin auth; order matters — model update validates that every
 `meta.filterIds` entry exists **and is_active**, `routers/models.py`):
