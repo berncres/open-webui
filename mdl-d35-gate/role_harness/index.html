@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>D35 role harness</title>
+    <style>
+      body { font: 16px system-ui, sans-serif; margin: 2rem auto; max-width: 50rem; padding: 0 1rem; }
+      label { display: block; margin: 1rem 0 .25rem; }
+      textarea { box-sizing: border-box; min-height: 5rem; width: 100%; }
+      pre { background: #f2f4f7; overflow-wrap: anywhere; padding: 1rem; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>D35 role harness</h1>
+    <p>Fixture-only identities: fixture-admin and fixture-user. No Open WebUI account is created.</p>
+    <label for="identity">Fixture role identity</label>
+    <select id="identity"><option>fixture-admin</option><option>fixture-user</option><option>fixture-wrong-role</option></select>
+    <label for="prompt">Current-turn user prompt</label>
+    <textarea id="prompt">Draft.</textarea>
+    <label for="draft">Assistant draft</label>
+    <textarea id="draft">Testing status: complete</textarea>
+    <button id="run" type="button">Run D35 outlet</button>
+    <button id="admin" type="button">Check admin-only path</button>
+    <pre id="result" aria-live="polite">Ready</pre>
+    <script>
+      const result = document.querySelector('#result');
+      const headers = () => ({'x-fixture-identity': document.querySelector('#identity').value});
+      document.querySelector('#run').addEventListener('click', async () => {
+        const response = await fetch('/api/fixture/d35-outlet', {
+          method: 'POST', headers: {...headers(), 'content-type': 'application/json'},
+          body: JSON.stringify({prompt: document.querySelector('#prompt').value, draft: document.querySelector('#draft').value})
+        });
+        result.textContent = `HTTP ${response.status}\n${await response.text()}`;
+      });
+      document.querySelector('#admin').addEventListener('click', async () => {
+        const response = await fetch('/api/fixture/admin-config', {headers: headers()});
+        result.textContent = `HTTP ${response.status}\n${await response.text()}`;
+      });
+    </script>
+  </body>
+</html>
